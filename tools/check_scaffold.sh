@@ -8,7 +8,8 @@ required_files=(
   metadata.tex
   references.bib
   Makefile
-  assets/logo.png
+  assets/logos/logo.png
+  assets/diagrams/gantt_chart.png
   config/packages.tex
   config/formatting.tex
   config/commands.tex
@@ -47,7 +48,8 @@ grep -Fq "\\pagenumbering{roman}" main.tex
 grep -Fq "\\pagenumbering{arabic}" main.tex
 grep -Fq "\\bibliographystyle{IEEEtran}" main.tex
 grep -Fq "Dr. Binod Sapkota" metadata.tex
-grep -Fq "\\newcommand{\\CollegeLogo}{assets/logo.png}" metadata.tex
+grep -Fq "\\newcommand{\\CollegeLogo}{assets/logos/logo.png}" metadata.tex
+grep -Fq "assets/logos/logo.png" frontmatter/cover.tex
 grep -Fq "FEASIBILITY STUDY" chapters/07_feasibility_study.tex
 grep -Fq "PROJECT TIMELINE" chapters/08_project_timeline.tex
 grep -Fq "ESTIMATED PROJECT BUDGET" chapters/09_project_budget.tex
@@ -55,6 +57,7 @@ grep -Fq "\\systemarchitecturediagram" chapters/03_system_design.tex
 grep -Fq "\\routeRepairDiagram" chapters/03_system_design.tex
 grep -Fq "\\offlineQueueDiagram" chapters/03_system_design.tex
 grep -Fq "\\methodologyFlowchart" chapters/04_methodology.tex
+grep -Fq "Instrumentation Tools" chapters/04_methodology.tex
 grep -Fq "\\textbf{Dr. Binod Sapkota}" frontmatter/acknowledgement.tex
 
 if grep -Fq "ProjectSubtitle" frontmatter/cover.tex; then
@@ -115,6 +118,11 @@ fi
 grep -Fq "text width=2.8cm" config/commands.tex
 
 grep -Fq "Project Schedule Estimation (9-Month Timeline)" chapters/08_project_timeline.tex
+grep -Fq "assets/diagrams/gantt_chart.png" chapters/08_project_timeline.tex
+if grep -Eq "\\\\begin\\{tabular\\}|\\\\begin\\{tabularx\\}" chapters/08_project_timeline.tex; then
+  echo "timeline must use gantt_chart.png instead of a table" >&2
+  exit 1
+fi
 grep -Fq "Estimated Grand Total" chapters/09_project_budget.tex
 grep -Fq "18,200" chapters/09_project_budget.tex
 grep -Fq "espressifEsp32Datasheet" references.bib

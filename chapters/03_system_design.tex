@@ -1,59 +1,59 @@
 \section{SYSTEM DESIGN}
 
-The proposed system is a small bounded LoRa mesh made of multiple nodes. Each node contains two logical parts: a host application and an ESP32 LoRa bridge. This split is intentional. The host application is easier to test, update, and instrument, so it owns the higher-level mesh logic. The ESP32 firmware stays close to the radio and handles timing-sensitive radio behavior.
+The system is a small bounded LoRa mesh. Each node has a host application and an ESP32 LoRa bridge. The host owns higher-level mesh logic; the ESP32 firmware stays close to timing-sensitive radio behavior.
 
 \systemarchitecturediagram
 
 \subsection{High-Level Architecture}
 
-The host application manages the user-facing and protocol-facing behavior of the node. It stores the local identity, verifies peer records, seals outgoing messages, opens incoming messages, maintains routes, stores queued messages, and records metrics. It also provides a CLI or minimal dashboard for demonstration and debugging.
+The host application stores identity, verifies peer records, seals and opens messages, maintains routes, stores queued messages, records metrics, and provides a CLI or minimal dashboard.
 
-The ESP32 firmware receives framed bytes from the host over UART, transmits them through the LoRa radio, receives LoRa payloads from nearby nodes, and forwards received bytes back to the host. It also owns radio-adjacent actions such as channel activity detection, randomized backoff, transmit/receive status, RSSI/SNR reporting, and radio error reporting. It does not implement routing, end-to-end encryption, peer trust, or persistent queueing.
+The ESP32 firmware receives framed bytes over UART, transmits them over LoRa, receives radio payloads, and forwards received bytes to the host. It handles channel activity detection, backoff, transmit/receive status, RSSI/SNR, and radio errors. It does not implement routing, end-to-end encryption, peer trust, or persistent queueing.
 
-This architecture prevents the firmware from becoming too complex during the project. It also makes simulation and unit testing easier because the host application can be tested with a simulated LoRa transport before being exercised through real hardware.
+This split keeps firmware manageable and lets the host logic be tested with simulated transport before hardware testing.
 
 \subsection{Node Identity and Trust}
 
-Each node has a long-term cryptographic identity. The signing identity is based on Ed25519, while key agreement uses X25519. A compact peer ID is derived from the public signing key and used in packet headers to reduce radio overhead. This compact ID is not treated as the full security identity. The full public key and signed peer record are stored in the local trust store.
+Each node has a long-term cryptographic identity. Ed25519 is used for signing, X25519 for key agreement, and a compact peer ID is derived from the public signing key for packet headers. Full public keys and signed peer records remain in the trust store.
 
-A peer record contains the peer ID, public signing key, public key-agreement key, display name, creation time, capabilities, and signature. The signature allows a node to verify that the advertised key-agreement key belongs to the signing identity. The trust model is TOFU: the first accepted key is stored locally, and a later key change triggers a warning instead of silent replacement.
+A peer record contains peer ID, signing key, key-agreement key, display name, creation time, capabilities, and signature. The trust model is TOFU: the first accepted key is stored, and later key changes trigger a warning.
 
-This approach is SSI-inspired because identity is decentralized and does not depend on a central account server. However, the project does not claim a full W3C DID or Verifiable Credential implementation. Signed peer records are sufficient for the MVP.
+The identity model is SSI-inspired but limited to signed peer records, not full W3C DID or Verifiable Credential support.
 
 \subsection{Packet and Relay Model}
 
-The radio protocol uses compact binary packets. A base packet contains a version, type, flags, TTL, message ID, source ID, destination ID, payload length, and payload. Packet parsing rejects unknown versions, invalid lengths, oversized payloads, and malformed data. The practical radio payload budget must be measured during hardware validation before packet sizes are finalized.
+The radio protocol uses compact binary packets. A base packet contains version, type, flags, TTL, message ID, source ID, destination ID, payload length, and payload. Parsers reject unknown versions, invalid lengths, oversized payloads, and malformed data. Final packet sizes depend on measured LoRa payload budget.
 
-Direct messages use a DATA packet containing a sealed payload for the destination. Relay messages use a visible outer forwarding envelope and an inner sealed payload. The relay can read the origin ID, final destination ID, route sequence, TTL, and message ID. It forwards the sealed inner payload unchanged. The final destination decrypts the inner payload and generates a delivery acknowledgement.
+Direct messages use DATA packets with sealed destination payloads. Relay messages use a visible forwarding envelope and an inner sealed payload. The relay sees only forwarding metadata and passes the sealed payload unchanged.
 
-This design protects message content from relay nodes, but it does not hide all metadata. Routing metadata remains visible because relays need it to forward packets. This limitation is acceptable for the prototype and should be documented honestly in the threat model.
+This protects message content from relays while leaving necessary routing metadata visible.
 
 \subsection{Discovery and Routing}
 
-Discovery begins with low-rate HELLO packets. HELLO packets announce that a node is nearby, but they do not repeatedly carry full signed identity records. Full identity records are exchanged only when needed through the IDENTITY packet type and must be rate-limited because they are larger than ordinary control packets.
+Discovery begins with low-rate HELLO packets. HELLO announces nearby nodes but avoids repeatedly carrying full identity records. Larger IDENTITY packets are exchanged only when needed and must be rate-limited.
 
-Routing is reactive. When a sender has a message and no valid route, it broadcasts a ROUTE\_REQ with a bounded TTL. Intermediate nodes forward the request once, remember the reverse path, and suppress duplicates using message ID and request sequence. The destination, or a node with a fresh enough route, responds with a ROUTE\_REPLY. The sender then installs the next hop and sends the DATA or RELAY packet.
+Routing is reactive. If a sender has a message and no valid route, it broadcasts ROUTE\_REQ with bounded TTL. Intermediate nodes forward once, remember the reverse path, and suppress duplicates. The destination, or a node with a fresh route, responds with ROUTE\_REPLY.
 
-Routes expire automatically. A stale route should not remain valid indefinitely because LoRa nodes may move, lose power, or become temporarily unreachable. Route freshness and hop count are used to prefer better routes, but the project does not claim complete AODV compatibility.
+Routes expire automatically because nodes may move, lose power, or become unreachable. Route freshness and hop count guide route choice.
 
 \subsection{Route Repair}
 
-Route repair is scoped carefully. It means that if a relay fails and an alternate path exists, the sender detects the failure, invalidates the broken route, discovers a replacement route, and retries the pending message. It does not mean that communication is possible across a physically disconnected mesh.
+Route repair applies when a relay fails and an alternate path exists. The sender detects failure, invalidates the broken route, discovers a replacement, and retries the pending message.
 
 \routeRepairDiagram
 
-The route state model uses VALID, DEGRADED, INVALID, and DISCOVERING states. One missed event should degrade a route rather than immediately destroy it. Repeated failure, explicit NACK, retry exhaustion, or neighbor expiry can invalidate the route. During rediscovery, the failed next hop should be avoided for a short cooldown period so that the system does not immediately reuse the same broken path.
+Routes use VALID, DEGRADED, INVALID, and DISCOVERING states. One missed event degrades a route; repeated failure, explicit NACK, retry exhaustion, or neighbor expiry invalidates it. Rediscovery avoids a failed next hop for a short cooldown period.
 
 \subsection{Offline-First Queue}
 
-Offline-first behavior is implemented at the host application. If no route exists, the outgoing sealed message is stored locally with metadata such as message ID, destination, creation time, expiry time, retry count, next retry time, status, and last error. The queue stores ciphertext rather than plaintext, so a relay still cannot read the message when it is later forwarded.
+Offline-first behavior is handled by the host. If no route exists, the sealed message is stored locally with message ID, destination, creation time, expiry time, retry count, next retry time, status, and last error. The queue stores ciphertext.
 
 \offlineQueueDiagram
 
-The queue retry scheduler uses backoff and jitter. It should not retry all pending messages at the same instant because that could overload the LoRa channel. A message is marked delivered only after receiving an authenticated delivery acknowledgement from the final destination. If the message expires before a route returns, it is marked expired and shown to the user.
+Retries use backoff and jitter to avoid channel bursts. A message is marked delivered only after an authenticated final acknowledgement. Expired messages are marked and shown to the user.
 
 \subsection{Acknowledgement Model}
 
-The protocol uses one ACK packet type with a scope field. A HOP\_ACK confirms next-hop receipt and is optional. It is disabled by default unless route reliability testing needs it. A DELIVERY\_ACK confirms final delivery and must be generated and authenticated by the final destination. ACK packets should not trigger more ACK packets, and ACK transmission should use jitter to reduce collisions.
+The protocol uses ACK packets with a scope field. HOP\_ACK confirms next-hop receipt and is optional. DELIVERY\_ACK confirms final delivery and must be generated and authenticated by the destination. ACK packets do not trigger more ACK packets.
 
-This distinction matters because missing a hop acknowledgement is not the same as final delivery failure. Route repair should use delivery timeout, explicit route error, repeated hop failure, or neighbor expiry rather than treating every missing hop ACK as proof that the message was not delivered.
+Route repair uses delivery timeout, route error, repeated hop failure, or neighbor expiry rather than treating every missing hop ACK as delivery failure.
