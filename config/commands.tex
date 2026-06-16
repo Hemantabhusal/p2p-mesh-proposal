@@ -58,7 +58,7 @@
         \draw[arrow] (design) -- (routing);
         \draw[arrow] (routing) -- (eval);
         \draw[arrow] (eval) -- (report);
-        \draw[arrow] (budget.west) -- ++(-2.0,0) node[left]{no} |- (hardware.west);
+        \draw[arrow] (budget.west) -- ++(-2.0,0) node[left, yshift=50pt]{no} |- (hardware.west);
         \path (budget.east) -- ++(2.0,0);
       \end{tikzpicture}
     }

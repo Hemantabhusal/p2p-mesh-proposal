@@ -12,6 +12,12 @@ The ESP32 firmware receives framed bytes over UART, transmits them over LoRa, re
 
 This split keeps firmware manageable and lets the host logic be tested with simulated transport before hardware testing.
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{assets/diagrams/lora-mesh-topology.png}
+  \caption{Proposed LoRa Mesh Demonstration Topology}
+\end{figure}
+
 \subsection{Node Identity and Trust}
 
 Each node has a long-term cryptographic identity. Ed25519 is used for signing, X25519 for key agreement, and a compact peer ID is derived from the public signing key for packet headers. Full public keys and signed peer records remain in the trust store.

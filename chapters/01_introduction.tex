@@ -8,11 +8,11 @@ The contribution is a LoRa-constrained, security-focused, offline-first messagin
 
 \subsection{Background}
 
-Wireless relay networks forward information through intermediate nodes when source and destination cannot communicate directly. Design choices depend on radio technology, payload size, routing model, security requirements, and application type.
+Offline local communication is important when ordinary network infrastructure is unavailable or unreliable. In such situations, nearby devices should be able to exchange short messages directly over radio without depending on internet access, WiFi routers, cellular coverage, or a central server.
 
-NRF24L01-based relay systems and LoRa-based mesh systems have different constraints. NRF24L01 is commonly used for short-range, higher-data-rate embedded communication, while LoRa favors longer range and low data rate. This makes packet size, airtime, retransmission, and channel contention central design concerns.
+LoRa is suitable for this type of bounded communication because it supports long-range, low-power packet exchange between embedded devices. However, LoRa also has limited data rate, small practical payload size, half-duplex operation, and noticeable airtime per packet. These constraints make compact packet design, conservative control traffic, retransmission behavior, and channel contention important from the beginning.
 
-Security changes the forwarding model. Relay nodes should read only routing metadata required for forwarding; the application message should remain encrypted for the destination. This separates the outer forwarding envelope from the inner sealed message.
+Security must be considered along with the communication design. Each peer should have a verifiable cryptographic identity, and final message content should remain encrypted for the destination. Intermediate forwarding should use only the routing metadata required for delivery, keeping the application payload protected.
 
 \subsection{Motivation}
 
