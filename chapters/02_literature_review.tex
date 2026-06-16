@@ -1,0 +1,37 @@
+\section{LITERATURE REVIEW}
+
+The literature review for this proposal focuses on technologies and design ideas that directly affect the project: LoRa communication constraints, mesh and relay communication, reactive routing, secure message sealing, and store-and-forward delivery. The aim is to connect existing technical concepts to the proposed system without overstating novelty.
+
+\subsection{LoRa Communication}
+
+LoRa is a long-range, low-power radio modulation designed for low-data-rate communication \cite{semtechLoraDesignGuide}. It is useful for infrastructure-less communication because nodes can exchange packets directly over radio without depending on WiFi routers, cellular base stations, or internet connectivity. Its main strength is range and low-power operation, while its main limitation is bandwidth.
+
+This bandwidth limitation strongly affects protocol design. Packet headers must be compact, periodic control traffic must be conservative, and retransmission behavior must avoid congesting the channel. A design that is acceptable for a high-data-rate radio may become impractical on LoRa because larger packets increase airtime and reduce reliability under contention.
+
+LoRa is also a half-duplex shared medium. A node cannot transmit and receive at the same time, and nearby simultaneous transmissions may collide. For this reason, the firmware should support channel activity detection or listen-before-talk where practical, randomized backoff, and clear reporting of send failures to the host application.
+
+\subsection{Mesh and Relay Communication}
+
+Mesh communication allows nodes to forward packets for each other when a direct link is unavailable. This idea is useful in local communication scenarios because the communication area can be extended through intermediate peers. However, relaying alone is not enough for the proposed system. The project also requires route discovery, route expiry, duplicate suppression, delivery acknowledgement, and protection of message content from relay nodes.
+
+In this proposal, the relay node is treated as an untrusted forwarder. It can read the outer routing envelope required for forwarding, but it should not read the final application message. This creates a clear separation between routing metadata and encrypted payload. The design therefore combines mesh communication with end-to-end encryption rather than treating forwarding as the only objective.
+
+\subsection{Reactive Routing}
+
+Reactive routing discovers routes only when communication is required. AODV is a known on-demand routing protocol for ad hoc networks \cite{aodvRfc3561}. It uses concepts such as route request, route reply, sequence information, and route maintenance. The proposed project is inspired by these ideas, but it does not claim complete AODV compatibility or its formal routing guarantees.
+
+For a LoRa-based prototype, reactive routing is more suitable than frequent full-table broadcasting. LoRa bandwidth is limited, and idle routing traffic can reduce the reliability of real application messages. The proposed system therefore discovers a route when a sender has a message and no valid route. Duplicate route requests are suppressed, TTL limits forwarding depth, and stale routes expire automatically.
+
+\subsection{Secure Message Sealing}
+
+Security should be built into the protocol design rather than added after routing works. If relays can read application content, the system does not satisfy the privacy requirement. The project therefore uses end-to-end encrypted payloads where the final destination is the only node that can decrypt the message.
+
+Modern secure messaging should use documented constructions and maintained primitives. HPKE defines a structured public-key encryption framework \cite{rfc9180}, while the Noise Protocol Framework describes secure channel patterns based on Diffie-Hellman operations and authenticated encryption \cite{noiseProtocol}. The project can use a maintained library where practical. If a restricted HPKE-style design is used for the prototype, it should use X25519 for key agreement, HKDF for key derivation, AEAD encryption, domain separation, and test vectors.
+
+Ed25519 is suitable for identity signatures, while X25519 is suitable for key agreement. The proposed identity model uses signed peer records so that a node can verify a peer's signing key and key-agreement key. Compact peer IDs may be used in packet headers to save bytes, but trust decisions should use full public keys and signed records.
+
+\subsection{Store-and-Forward Delivery}
+
+Store-and-forward delivery is useful when a path is temporarily unavailable. Delay-tolerant networking discusses communication where continuous end-to-end connectivity may not exist \cite{dtnArchitecture}. The proposed system does not attempt to implement a full delay-tolerant network. It adopts a smaller offline-first queue suitable for a bounded LoRa prototype.
+
+If no route exists, the sender stores the sealed outgoing message locally with metadata such as destination, message ID, retry count, status, and expiry time. The retry scheduler attempts route discovery later. When a route becomes available, the message is sent and marked delivered only after the final destination returns an authenticated delivery acknowledgement. This behavior demonstrates offline-first delivery without claiming guaranteed delivery across a disconnected network.

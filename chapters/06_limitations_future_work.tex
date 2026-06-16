@@ -1,0 +1,19 @@
+\section{LIMITATIONS AND FUTURE WORK}
+
+\subsection{Limitations}
+
+The system is designed for a small bounded mesh, not unrestricted large-scale deployment. The final demo will use a limited number of nodes, and the evaluation will report behavior only under the tested setup.
+
+The project cannot guarantee communication when the mesh is physically partitioned. If there is no path between sender and destination, the correct behavior is to queue the message and retry later. Route repair applies only when an alternate path exists.
+
+The system protects message content from relay nodes, but it does not hide all routing metadata. A malicious relay may still drop, delay, or selectively forward packets.
+
+The project does not solve physical jamming or severe radio congestion. CAD, backoff, jitter, and retry budgets can improve behavior, but they cannot guarantee successful transmission in hostile radio conditions.
+
+The MVP excludes voice, video, image transfer, full file transfer, mobile application development, blockchain, LoRaWAN gateway dependency, full W3C SSI implementation, and production-grade emergency communication certification.
+
+\subsection{Future Work}
+
+Future work can add stronger session ratcheting, forward secrecy improvements, controlled fragmentation for small files, richer route scoring, group messaging, a minimal web dashboard, larger field evaluation, and optional database encryption for local queue storage. These features should be attempted only after the core direct, relay, route repair, queue, and evaluation flows are stable.
+
+Another useful extension would be a more formal threat model and security review. The project can document relay confidentiality and key-change detection for the MVP, while future work can explore stronger protection against replay, metadata analysis, compromised endpoints, and malicious route manipulation.

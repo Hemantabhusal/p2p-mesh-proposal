@@ -1,0 +1,125 @@
+\newcommand{\closedtablecaption}[1]{%
+  \caption{#1}
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+\newcommand{\systemarchitecturediagram}{%
+  \begin{figure}[H]
+    \centering
+    \resizebox{0.96\textwidth}{!}{%
+      \begin{tikzpicture}[
+        block/.style={draw, rounded corners=2pt, align=center, text width=2.8cm, minimum height=1.1cm, inner sep=5pt},
+        wideblock/.style={draw, rounded corners=2pt, align=center, text width=3.25cm, minimum height=1.1cm, inner sep=5pt},
+        radio/.style={draw, align=center, text width=2.9cm, minimum height=1.1cm, inner sep=5pt},
+        arrow/.style={-{Latex[length=2.5mm]}, thick},
+      ]
+        \node[block] at (-4.4,1.5) (cli) {CLI / Demo\\Commands};
+        \node[wideblock] at (0,1.5) (app) {Host Application\\queue, status,\\metrics};
+        \node[wideblock] at (4.4,1.5) (core) {Protocol Core\\identity, crypto,\\routing};
+
+        \node[radio] at (4.4,-1.5) (transport) {LoRa Serial\\Transport};
+        \node[radio] at (0,-1.5) (esp) {ESP32 + LoRa\\Radio Bridge};
+        \node[radio] at (-4.4,-1.5) (remote) {Neighbor\\LoRa Node};
+
+        \draw[arrow] (cli) -- (app);
+        \draw[arrow] (app) -- (core);
+        \draw[arrow] (core) -- (transport);
+        \draw[arrow] (transport) -- (esp);
+        \draw[arrow] (esp) -- (remote);
+      \end{tikzpicture}
+    }
+    \caption{Overall System Architecture}
+  \end{figure}
+}
+
+\newcommand{\methodologyFlowchart}{%
+  \begin{figure}[H]
+    \centering
+    \resizebox{0.76\textwidth}{!}{%
+      \begin{tikzpicture}[
+        process/.style={draw, rounded corners=2pt, align=center, text width=4.1cm, minimum height=0.85cm, inner sep=4pt},
+        decision/.style={diamond, draw, aspect=2.15, align=center, text width=3.05cm, inner sep=1.5pt},
+        arrow/.style={-{Latex[length=2.5mm]}, thick},
+        node distance=0.62cm
+      ]
+        \node[process] (req) {Define requirements\\and demo topology};
+        \node[process, below=of req] (hardware) {Validate ESP32 + LoRa\\hardware link};
+        \node[decision, below=of hardware] (budget) {Payload/radio\\behavior\\acceptable?};
+        \node[process, below=of budget] (design) {Design packet format,\\identity, encryption};
+        \node[process, below=of design] (routing) {Implement messaging,\\routing, queueing};
+        \node[process, below=of routing] (eval) {Evaluate delivery,\\latency, recovery};
+        \node[process, below=of eval] (report) {Prepare report\\and live demo};
+
+        \draw[arrow] (req) -- (hardware);
+        \draw[arrow] (hardware) -- (budget);
+        \draw[arrow] (budget) -- node[right]{yes} (design);
+        \draw[arrow] (design) -- (routing);
+        \draw[arrow] (routing) -- (eval);
+        \draw[arrow] (eval) -- (report);
+        \draw[arrow] (budget.west) -- ++(-2.0,0) node[left]{no} |- (hardware.west);
+      \end{tikzpicture}
+    }
+    \caption{Proposed Development and Validation Flowchart}
+  \end{figure}
+}
+
+\newcommand{\routeRepairDiagram}{%
+  \begin{figure}[H]
+    \centering
+    \resizebox{0.92\textwidth}{!}{%
+      \begin{tikzpicture}[
+        peer/.style={circle, draw, minimum size=0.85cm, font=\bfseries},
+        arrow/.style={-{Latex[length=2.5mm]}, thick},
+        fail/.style={-{Latex[length=2.5mm]}, thick, dashed},
+        note/.style={align=center},
+        node distance=1.8cm
+      ]
+        \node[peer] (a1) {A};
+        \node[peer, right=of a1] (b1) {B};
+        \node[peer, right=of b1] (d1) {D};
+        \draw[arrow] (a1) -- (b1);
+        \draw[arrow] (b1) -- (d1);
+        \node[note, below=0.45cm of b1] {initial relay};
+
+        \node[peer, below=1.9cm of a1] (a2) {A};
+        \node[peer, right=of a2] (b2) {B};
+        \node[peer, below right=0.75cm and 0.95cm of a2] (c2) {C};
+        \node[peer, right=of b2] (d2) {D};
+        \draw[fail] (a2) -- node[above]{failed} (b2);
+        \draw[arrow] (a2) -- (c2);
+        \draw[arrow] (c2) -- (d2);
+        \node[note, below=0.45cm of c2] {alternate route installed};
+      \end{tikzpicture}
+    }
+    \caption{Route Repair When an Alternate Path Exists}
+  \end{figure}
+}
+
+\newcommand{\offlineQueueDiagram}{%
+  \begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+      \begin{tikzpicture}[
+        state/.style={draw, rounded corners=2pt, align=center, minimum width=3.1cm, minimum height=0.85cm},
+        arrow/.style={-{Latex[length=2.5mm]}, thick},
+        node distance=0.9cm and 0.85cm
+      ]
+        \node[state] (send) {User sends\\message};
+        \node[state, right=of send] (noroute) {No valid\\route};
+        \node[state, right=of noroute] (queue) {Store sealed\\payload locally};
+        \node[state, right=of queue] (retry) {Retry route\\discovery};
+        \node[state, right=of retry] (deliver) {Route returns\\and DATA sent};
+        \node[state, right=of deliver] (ack) {Authenticated\\delivery ACK};
+
+        \draw[arrow] (send) -- (noroute);
+        \draw[arrow] (noroute) -- (queue);
+        \draw[arrow] (queue) -- (retry);
+        \draw[arrow] (retry) -- (deliver);
+        \draw[arrow] (deliver) -- (ack);
+      \end{tikzpicture}
+    }
+    \caption{Offline-First Queue and Retry Flow}
+  \end{figure}
+}

@@ -1,0 +1,21 @@
+\section{FEASIBILITY STUDY}
+
+The feasibility of the proposed system is assessed in terms of technical readiness, regulatory and safety considerations, and implementation risks. The analysis is limited to a bounded academic prototype using a small number of ESP32 + LoRa nodes, with emphasis on demonstrable communication, security, routing, and offline delivery behavior.
+
+\subsection{Technical Feasibility}
+
+The project uses accessible hardware and software components. ESP32 boards and LoRa modules are commonly used in embedded communication projects, with vendor documentation available for ESP32 hardware behavior and SX1276 LoRa transceiver operation \cite{espressifEsp32Datasheet,semtechSx1276Datasheet}. The host application can be developed using Go with available libraries for serial communication, storage, CLI development, and cryptographic primitives. The firmware responsibility is intentionally limited to LoRa bridge behavior, which keeps the embedded side manageable.
+
+The main technical challenge is not the availability of components but the constraints of LoRa communication. Payload size, time-on-air, packet loss, safe send interval, channel contention, and CAD/listen-before-talk support must be measured early. These measurements will directly influence packet budget, HELLO interval, retry behavior, and maximum message size.
+
+The security design is also feasible if it avoids ad-hoc cryptography. Ed25519, X25519, HKDF, and AEAD encryption are established primitives, and AEAD usage follows established authenticated-encryption interfaces \cite{rfc5116}. A maintained HPKE-style or Noise-style library will be preferred. If a restricted implementation is used, it must be documented and tested with clear domain separation and tamper-rejection tests.
+
+\subsection{Legal and Safety Feasibility}
+
+The selected LoRa frequency and transmit power must comply with applicable Nepal Telecommunications Authority rules before outdoor or high-power testing. Antennas must match the selected module frequency, and nodes should not transmit without antennas. For the first defense and lab validation, conservative transmit power, short test duration, and indoor testing are sufficient.
+
+\subsection{Risk Feasibility}
+
+The most likely risks are hardware delay, defective modules, lower-than-expected payload size, packet collision, route repair instability, and live-demo failure. These risks are manageable by ordering hardware early, keeping one spare node, validating raw LoRa communication first, maintaining a strict packet budget, using jitter and backoff, and preparing a fallback direct-message demonstration.
+
+The project remains feasible only if the scope is controlled. Voice, file transfer, mobile app development, full SSI standards, blockchain, and production-grade emergency claims are excluded so that the team can focus on direct secure messaging, relay forwarding, route repair, offline queueing, and measured evaluation.

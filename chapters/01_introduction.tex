@@ -1,0 +1,42 @@
+\section{INTRODUCTION}
+
+Communication systems are usually designed with the assumption that some infrastructure is available. A mobile phone depends on a cellular base station, an internet application depends on routing infrastructure and servers, and many local applications still assume WiFi access points or routers. These assumptions are reasonable in normal conditions, but they become weak in remote areas, field visits, temporary events, campus-scale outages, and emergency situations where ordinary connectivity may be unavailable or unreliable.
+
+The proposed project, \textit{\ProjectTitle}, addresses this problem at prototype scale. It aims to build a small bounded LoRa mesh communication system where nearby nodes can exchange secure text/event messages without internet, cellular service, WiFi dependency, or a central server. The system uses ESP32-based LoRa nodes and a host application. The host application handles identity, cryptography, routing, queueing, user interaction, and metrics, while the ESP32 firmware behaves as a LoRa radio bridge.
+
+This project is not presented as the invention of mesh networking or wireless relaying. Similar ideas already exist in different forms. The contribution of this project is narrower and more defensible: a LoRa-constrained, security-focused, offline-first messaging prototype where relays forward packets but cannot read final message content, routes can be repaired when an alternate path exists, and messages can remain queued locally until a route returns.
+
+\subsection{Background}
+
+Wireless relay networks forward information through intermediate nodes when a source and destination cannot communicate directly. Such systems are useful because each node can extend the communication path of other nodes. However, the design details change significantly depending on the radio technology, payload size, routing model, security requirement, and application type.
+
+NRF24L01-based relay systems and LoRa-based mesh systems have different engineering constraints. NRF24L01 is commonly used for short-range, higher-data-rate embedded communication. LoRa, on the other hand, is designed for long-range, low-data-rate communication. This makes LoRa suitable for low-power and wider-area communication, but it also makes packet size, airtime, retransmission, and channel contention more important. A protocol that looks acceptable on a faster radio can become too large or too chatty on LoRa.
+
+Security also changes the design problem. If a relay node can read the user message, then the system is only a forwarding system, not a secure messaging system. In this project, relay nodes should read only the routing metadata needed to forward a packet. The final application message should remain encrypted for the destination. This creates a separation between the outer forwarding envelope and the inner sealed message.
+
+\subsection{Motivation}
+
+The motivation for this project comes from three practical observations. First, infrastructure failure is not rare in real environments. Even within a campus, network coverage and internet availability can be inconsistent during maintenance, power issues, congestion, or field activity. Second, many low-cost wireless relay prototypes demonstrate connectivity but do not treat confidentiality, identity, delivery state, and intermittent routes as first-class design concerns. Third, LoRa forces careful protocol design because bandwidth is limited and packets must remain compact.
+
+The project therefore focuses on a small but complete communication flow. A sender should be able to send a secure message directly to a nearby peer. If the destination is not directly reachable but a relay path exists, the message should travel through one intermediate node. If the relay fails and another path exists, the system should invalidate the broken route, discover the alternate path, and retry the message. If no route exists, the message should not disappear silently; it should be stored locally and retried later.
+
+\subsection{Problem Definition}
+
+The problem is to design and evaluate a secure offline-first LoRa mesh communication prototype for small groups of nodes operating without central infrastructure. The system must work within the practical limits of LoRa payload size and channel timing, while also supporting cryptographic peer identity, end-to-end encrypted payloads, bounded route discovery, route repair, delivery acknowledgement, and persistent local queueing.
+
+The project must also remain realistic for a three-member final-year team. It should not claim large-scale mesh performance, production-grade disaster reliability, full self-sovereign identity, voice communication, file transfer, or mobile application support. The intended result is a working engineering prototype slightly above MVP, supported by measured evidence and clear limitations.
+
+\subsection{Objectives}
+
+The main objectives of this project are:
+
+\begin{itemize}
+  \item To design and implement a compact LoRa-aware messaging protocol with decentralized peer identity, end-to-end encrypted text/event messages, direct delivery, one-relay forwarding, and authenticated final delivery acknowledgement.
+  \item To implement and evaluate route repair when an alternate path exists, and offline-first queueing where undelivered sealed messages persist locally and are retried when connectivity returns.
+\end{itemize}
+
+\subsection{Scope and Applications}
+
+The core scope includes ESP32 + LoRa hardware communication, a LoRa serial bridge firmware, compact packet framing, peer identity generation, signed peer records, direct encrypted messaging, one-relay forwarding, route repair, offline queueing, a CLI or minimal dashboard for demonstration, and an evaluation report. LoRa hardware is part of the project from the beginning, not a late integration component.
+
+The expected applications are local emergency messaging, field communication in low-connectivity areas, campus coordination during temporary network outage, and academic evaluation of secure communication over constrained LoRa links. The system is not intended to replace cellular networks, LoRaWAN, internet messaging systems, or certified emergency communication products.

@@ -1,0 +1,19 @@
+\section{EXPECTED OUTCOME}
+
+The expected outcome of this project is a working small-scale LoRa mesh communication prototype that demonstrates secure offline messaging without depending on internet, WiFi, cellular service, or a central server. The prototype is intended to support academic evaluation through clear functional behavior, measured performance, and well-defined technical scope.
+
+\subsection{Functional Outcome}
+
+The system is expected to support direct encrypted text/event messaging between two LoRa nodes. A sender should be able to select a known peer, send a message, and see the delivery state. The receiver should decrypt and display the message only after successful authentication and decryption. Radio logs and relay/debug logs should not expose plaintext message content.
+
+The system is also expected to support one-relay multi-hop delivery. In the final demo, Node A should be able to send a message to Node D through Node B. Node B should forward the packet using visible routing metadata, but it should not decrypt the final payload. Node D should decrypt the final message and generate an authenticated delivery acknowledgement.
+
+Route repair is another expected outcome. If the current relay fails and an alternate path exists, the sender should mark the old route as unhealthy, invalidate it after repeated failure or route error, discover an alternate route, and retry the pending message. The demo target is a route changing from A--B--D to A--C--D after B is removed.
+
+The offline-first queue should handle temporary disconnection. If no route exists, the sender should store the sealed message locally, show it as pending, retry route discovery later, and send the message when a route becomes available. The queue should survive host application restart.
+
+\subsection{Evaluation Outcome}
+
+The evaluation is expected to produce empirical results describing prototype behavior under the selected test topology. The measured parameters will include payload size, packet delivery ratio, direct and relay message latency, route discovery time, route recovery time, queued message delivery time, encryption overhead, and observed channel contention behavior.
+
+The results will indicate whether the prototype satisfies its intended communication requirements in a bounded test setup. Direct and relay communication scenarios will be compared where practical, and the reported findings will be interpreted within the tested hardware configuration, radio profile, node placement, and environmental conditions.

@@ -1,0 +1,45 @@
+\section{METHODOLOGY}
+
+The project methodology follows an experimental engineering approach. The system will be designed, implemented, and evaluated through repeated hardware-in-loop validation so that protocol decisions are based on real LoRa behavior rather than assumptions. The work begins from the communication problem, moves into hardware validation and protocol design, and ends with measured evaluation on a bounded node setup.
+
+\methodologyFlowchart
+
+\subsection{Requirement Analysis}
+
+The first activity is to define the exact communication behavior expected from the prototype. The system must support secure text/event messaging, direct delivery, one-relay forwarding, route repair when an alternate path exists, and offline queueing when no route is available. The scope deliberately excludes voice, file transfer, mobile application development, blockchain, and large-scale mesh claims.
+
+The target demonstration topology will use ESP32 + LoRa nodes. A basic setup will show direct communication between two nodes. A relay setup will show Node A sending to Node D through Node B. A repair setup will show Node A using Node C when the route through Node B becomes unavailable. A disconnected setup will show a message being queued and delivered later when a route returns.
+
+\subsection{Hardware Validation}
+
+Hardware validation will be performed before finalizing packet formats. Each ESP32 + LoRa board will be flashed and checked through serial logs. The radio configuration will be recorded, including frequency, bandwidth, spreading factor, coding rate, preamble length, transmit power, and sync word if used.
+
+Raw LoRa transmission and reception will be tested in both directions. The team will measure practical payload size, packet delivery ratio at short indoor distance, packet delivery ratio across a room, obstructed delivery where possible, RSSI/SNR values where supported, time-on-air, and safe inter-packet gap. These measurements will decide the safe radio payload budget used by the protocol.
+
+UART framing will be tested separately from the radio protocol. A framed serial format with magic value, length, frame type, payload, and CRC16 will be used so that corrupted or partial serial bytes do not enter the host protocol parser as valid packets.
+
+\subsection{Protocol and Security Design}
+
+The protocol will use compact binary packets rather than JSON on the radio path. Each packet type will be designed only after its worst-case encoded size is calculated. HELLO packets will remain small, identity records will be exchanged only when needed, and oversized encrypted messages will be rejected before transmission.
+
+The security design will use long-term peer identity and end-to-end encrypted payloads. Ed25519 will be used for signing identity records, while X25519 will be used for key agreement. Message sealing will follow an HPKE-style or Noise-style design using maintained libraries where practical. Packet headers and relay envelopes will be treated as associated data where relevant so that routing metadata cannot be modified silently.
+
+\subsection{Routing and Delivery Design}
+
+The routing approach will be reactive. A node will discover a route when it has a message and no valid route is available. Route requests will use bounded TTL, duplicate suppression, and route expiry. Relay nodes will forward packets using visible routing metadata but will not decrypt the final sealed message.
+
+Route repair will be implemented through failure detection, route invalidation, rediscovery, and retry of pending messages. A route will not be destroyed after a single missed event; it will first be treated as degraded. Repeated failure, explicit route error, retry exhaustion, or neighbor expiry can mark the route invalid.
+
+Offline delivery will be handled by a persistent local queue. If a route is unavailable, the sealed message will be stored with destination, message ID, retry count, status, timestamps, and expiry time. The retry scheduler will use backoff and jitter so queued messages do not all retry at the same instant.
+
+\subsection{Implementation and Testing}
+
+The host application will be developed in Go. Its main components will include packet codec, identity and trust store, message sealing, route table, duplicate cache, offline queue, transport adapter, CLI, and metrics. The ESP32 firmware will remain a LoRa bridge responsible for UART framing, channel access, LoRa TX/RX, backoff, RSSI/SNR reporting, and radio error reporting.
+
+Testing will combine unit tests, simulated transport tests, and hardware integration tests. Unit tests will cover packet parsing, oversize rejection, peer record verification, encryption/decryption failure cases, route table behavior, duplicate suppression, queue persistence, and delivery status transitions. Hardware tests will confirm that the same behavior works over real LoRa nodes.
+
+\subsection{Evaluation}
+
+The final evaluation will measure packet delivery ratio, direct message latency, relay message latency, route discovery time, route recovery time, queued message delivery time, payload efficiency, encryption overhead, time-on-air, safe inter-packet gap, duplicate suppression, and channel contention behavior.
+
+The collected metrics will be used to assess prototype performance under defined test conditions, including reliability, latency, route recovery behavior, payload efficiency, and queue handling. The evaluation will clearly state the hardware configuration, radio profile, node placement, limitations, and observed failure cases so that results are interpreted within the tested scope.
