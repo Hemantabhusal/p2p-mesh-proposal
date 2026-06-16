@@ -59,6 +59,7 @@
         \draw[arrow] (routing) -- (eval);
         \draw[arrow] (eval) -- (report);
         \draw[arrow] (budget.west) -- ++(-2.0,0) node[left]{no} |- (hardware.west);
+        \path (budget.east) -- ++(2.0,0);
       \end{tikzpicture}
     }
     \caption{Proposed Development and Validation Flowchart}
@@ -68,29 +69,30 @@
 \newcommand{\routeRepairDiagram}{%
   \begin{figure}[H]
     \centering
-    \resizebox{0.92\textwidth}{!}{%
+    \resizebox{0.78\textwidth}{!}{%
       \begin{tikzpicture}[
-        peer/.style={circle, draw, minimum size=0.85cm, font=\bfseries},
+        peer/.style={circle, draw, minimum size=0.78cm, font=\bfseries},
         arrow/.style={-{Latex[length=2.5mm]}, thick},
         fail/.style={-{Latex[length=2.5mm]}, thick, dashed},
-        note/.style={align=center},
-        node distance=1.8cm
+        note/.style={align=center, font=\footnotesize},
+        failnote/.style={font=\footnotesize},
+        node distance=1.6cm
       ]
-        \node[peer] (a1) {A};
-        \node[peer, right=of a1] (b1) {B};
-        \node[peer, right=of b1] (d1) {D};
+        \node[peer] at (0,2.5) (a1) {A};
+        \node[peer] at (2.4,2.5) (b1) {B};
+        \node[peer] at (4.8,2.5) (d1) {D};
         \draw[arrow] (a1) -- (b1);
         \draw[arrow] (b1) -- (d1);
-        \node[note, below=0.45cm of b1] {initial relay};
+        \node[note] at (2.4,1.75) {initial relay};
 
-        \node[peer, below=1.9cm of a1] (a2) {A};
-        \node[peer, right=of a2] (b2) {B};
-        \node[peer, below right=0.75cm and 0.95cm of a2] (c2) {C};
-        \node[peer, right=of b2] (d2) {D};
-        \draw[fail] (a2) -- node[above]{failed} (b2);
+        \node[peer] at (0,0) (a2) {A};
+        \node[peer] at (2.4,0) (b2) {B};
+        \node[peer] at (1.2,-1.15) (c2) {C};
+        \node[peer] at (4.8,0) (d2) {D};
+        \draw[fail] (a2) -- node[above, failnote]{failed} (b2);
         \draw[arrow] (a2) -- (c2);
         \draw[arrow] (c2) -- (d2);
-        \node[note, below=0.45cm of c2] {alternate route installed};
+        \node[note] at (2.4,-2.0) {alternate route installed};
       \end{tikzpicture}
     }
     \caption{Route Repair When an Alternate Path Exists}
@@ -100,18 +102,18 @@
 \newcommand{\offlineQueueDiagram}{%
   \begin{figure}[H]
     \centering
-    \resizebox{\textwidth}{!}{%
+    \resizebox{0.88\textwidth}{!}{%
       \begin{tikzpicture}[
-        state/.style={draw, rounded corners=2pt, align=center, minimum width=3.1cm, minimum height=0.85cm},
+        state/.style={draw, rounded corners=2pt, align=center, text width=3.2cm, minimum height=0.95cm, inner sep=4pt},
         arrow/.style={-{Latex[length=2.5mm]}, thick},
-        node distance=0.9cm and 0.85cm
+        node distance=0.95cm and 0.9cm
       ]
         \node[state] (send) {User sends\\message};
         \node[state, right=of send] (noroute) {No valid\\route};
         \node[state, right=of noroute] (queue) {Store sealed\\payload locally};
-        \node[state, right=of queue] (retry) {Retry route\\discovery};
-        \node[state, right=of retry] (deliver) {Route returns\\and DATA sent};
-        \node[state, right=of deliver] (ack) {Authenticated\\delivery ACK};
+        \node[state, below=of queue] (retry) {Retry route\\discovery};
+        \node[state, left=of retry] (deliver) {Route returns\\and DATA sent};
+        \node[state, left=of deliver] (ack) {Authenticated\\delivery ACK};
 
         \draw[arrow] (send) -- (noroute);
         \draw[arrow] (noroute) -- (queue);

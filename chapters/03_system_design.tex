@@ -40,9 +40,11 @@ Routes expire automatically because nodes may move, lose power, or become unreac
 
 Route repair applies when a relay fails and an alternate path exists. The sender detects failure, invalidates the broken route, discovers a replacement, and retries the pending message.
 
-\routeRepairDiagram
+\newpage
 
 Routes use VALID, DEGRADED, INVALID, and DISCOVERING states. One missed event degrades a route; repeated failure, explicit NACK, retry exhaustion, or neighbor expiry invalidates it. Rediscovery avoids a failed next hop for a short cooldown period.
+
+\routeRepairDiagram
 
 \subsection{Offline-First Queue}
 
