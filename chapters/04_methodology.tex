@@ -1,10 +1,14 @@
 \section{METHODOLOGY}
 
-The methodology follows an experimental engineering approach in which requirements, hardware behavior, protocol design, security design, implementation, and evaluation are developed as connected activities. The system will be tested on actual ESP32 + LoRa nodes so that design decisions reflect radio constraints, packet limits, timing behavior, and relay conditions observed during implementation.
+The methodology is based on controlled hardware experiments using ESP32 + LoRa nodes, a host application, bridge firmware, and predefined communication scenarios. The proposed system will be evaluated through direct transmission, one-relay forwarding, route repair, and offline queue delivery so that the findings are supported by measurable radio and protocol behavior.
 
-The work begins with scope finalization and LoRa hardware validation, followed by host application development, firmware bridge implementation, secure message handling, routing, offline queueing, and measured evaluation. This approach keeps the prototype grounded in practical communication behavior while still allowing the software design to remain modular and testable.
+The evaluation will combine system logs, firmware radio diagnostics, packet counters, timing measurements, and controlled node placement. Results will be interpreted using numerical values, tables, and graphs for reliability, latency, recovery time, payload overhead, and queue behavior rather than descriptive observation alone.
 
-\methodologyFlowchart
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{assets/diagrams/system_methodology_overview.png}
+  \caption{Overall System Design and Evaluation Methodology}
+\end{figure}
 
 \subsection{Requirement Analysis}
 
@@ -21,6 +25,36 @@ Raw LoRa tests will measure practical payload size, packet delivery ratio, RSSI/
 \subsection{Instrumentation Tools}
 
 Hardware instrumentation includes ESP32 + LoRa nodes, antennas, USB serial adapters, serial monitors, and controlled node placement for direct, relay, repair, and disconnected tests. Software instrumentation includes host logs, firmware radio logs, packet counters, queue state records, route table snapshots, RSSI/SNR reports, latency timestamps, and evaluation scripts for delivery ratio, recovery time, retry count, and payload overhead.
+
+\subsection{Evaluation Dataset and Parameters}
+
+The evaluation dataset will be generated from controlled prototype test runs rather than from a public external dataset. Each test record will include scenario type, source and destination node, relay node where applicable, message ID, payload size, timestamp, delivery status, acknowledgement status, retry count, route state, RSSI/SNR where available, and error reason for failed delivery.
+
+\begin{table}[H]
+  \centering
+  \caption{Key Evaluation Metrics and Probable Parameters}
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{5.0cm}|Y|}
+    \hline
+    \textbf{Metric / Indicator} & \textbf{Probable Parameters} & \textbf{Interpretation} \\
+    \hline
+    Packet delivery ratio (\%) & Direct, one-relay, route repair, and queued delivery scenarios & Reliability of message delivery under each scenario \\
+    \hline
+    End-to-end latency (ms) & Payload sizes such as 16, 32, and 64 bytes; direct and relay paths & Delay added by radio transmission, routing, and relay forwarding \\
+    \hline
+    Route discovery and recovery time (ms/s) & Initial route discovery, failed relay, alternate route through another node & Time required to establish or repair a usable path \\
+    \hline
+    Queued delivery time (s) & No-route condition, retry interval, route return time, retry count & Behavior of offline-first delivery after temporary disconnection \\
+    \hline
+    Payload efficiency and overhead & Header size, encrypted payload size, acknowledgement size, LoRa payload limit & Effect of protocol and encryption overhead on usable payload \\
+    \hline
+    Radio link indicators & RSSI, SNR, time-on-air, inter-packet gap, transmit error count & Relationship between radio condition and observed delivery behavior \\
+    \hline
+    Acknowledgement success rate (\%) & Authenticated DELIVERY\_ACK, timeout, retry, duplicate suppression & Correctness of delivery confirmation and retry handling \\
+    \hline
+  \end{tabularx}
+\end{table}
 
 \subsection{Protocol and Security Design}
 
@@ -44,4 +78,4 @@ Testing will combine unit tests, simulated transport tests, and hardware integra
 
 The final evaluation will measure packet delivery ratio, direct and relay latency, route discovery time, route recovery time, queued delivery time, payload efficiency, encryption overhead, time-on-air, inter-packet gap, duplicate suppression, and channel contention behavior.
 
-The collected metrics will assess prototype performance under defined conditions. The evaluation will state hardware configuration, radio profile, node placement, limitations, and observed failure cases.
+The collected metrics will assess prototype performance under defined conditions. Results will be presented as numerical summaries and graphs such as delivery ratio by scenario, latency comparison between direct and relay paths, route recovery time after relay failure, queued delivery delay, and payload overhead for different message sizes. The evaluation will state hardware configuration, radio profile, node placement, limitations, and observed failure cases.

@@ -56,7 +56,7 @@ grep -Fq "ESTIMATED PROJECT BUDGET" chapters/09_project_budget.tex
 grep -Fq "\\systemarchitecturediagram" chapters/03_system_design.tex
 grep -Fq "\\routeRepairDiagram" chapters/03_system_design.tex
 grep -Fq "\\offlineQueueDiagram" chapters/03_system_design.tex
-grep -Fq "\\methodologyFlowchart" chapters/04_methodology.tex
+grep -Fq "assets/diagrams/system_methodology_overview.png" chapters/04_methodology.tex
 grep -Fq "Instrumentation Tools" chapters/04_methodology.tex
 grep -Fq "\\textbf{Dr. Binod Sapkota}" frontmatter/acknowledgement.tex
 

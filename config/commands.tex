@@ -44,13 +44,13 @@
         arrow/.style={-{Latex[length=2.5mm]}, thick},
         node distance=0.62cm
       ]
-        \node[process] (req) {Define requirements\\and demo topology};
+        \node[process] (req) {Define test topology\\and node roles};
         \node[process, below=of req] (hardware) {Validate ESP32 + LoRa\\hardware link};
         \node[decision, below=of hardware] (budget) {Payload/radio\\behavior\\acceptable?};
-        \node[process, below=of budget] (design) {Design packet format,\\identity, encryption};
-        \node[process, below=of design] (routing) {Implement messaging,\\routing, queueing};
-        \node[process, below=of routing] (eval) {Evaluate delivery,\\latency, recovery};
-        \node[process, below=of eval] (report) {Prepare report\\and live demo};
+        \node[process, below=of budget] (design) {Configure packet,\\identity, encryption};
+        \node[process, below=of design] (routing) {Run direct, relay,\\repair, queue tests};
+        \node[process, below=of routing] (eval) {Collect logs, counters,\\latency, RSSI/SNR};
+        \node[process, below=of eval] (report) {Interpret metrics\\using tables/graphs};
 
         \draw[arrow] (req) -- (hardware);
         \draw[arrow] (hardware) -- (budget);
@@ -62,7 +62,7 @@
         \path (budget.east) -- ++(2.0,0);
       \end{tikzpicture}
     }
-    \caption{Proposed Development and Validation Flowchart}
+    \caption{System Testing and Evaluation Flowchart}
   \end{figure}
 }
 
