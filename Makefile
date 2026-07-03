@@ -1,14 +1,13 @@
-TEX := xelatex
+TEX := pdflatex
 BIB := bibtex
 TARGET := main
 BUILD_DIR := build
 DIST_DIR := dist
 PDF_NAME := mesh-proposal.pdf
 
-SOURCES := $(TARGET).tex metadata.tex references.bib \
-	$(wildcard config/*.tex) \
-	$(wildcard frontmatter/*.tex) \
-	$(wildcard chapters/*.tex)
+SOURCES := $(TARGET).tex vars.tex references.bib thapathaliece.cls \
+	$(wildcard src/frontmatter/*.tex) \
+	$(wildcard src/chapters/*.tex)
 
 .PHONY: all clean
 
@@ -16,10 +15,10 @@ all: $(DIST_DIR)/$(PDF_NAME)
 
 $(DIST_DIR)/$(PDF_NAME): $(SOURCES)
 	mkdir -p $(BUILD_DIR) $(DIST_DIR)
-	$(TEX) -interaction=nonstopmode -halt-on-error -output-directory=$(BUILD_DIR) $(TARGET).tex
-	$(BIB) $(BUILD_DIR)/$(TARGET)
-	$(TEX) -interaction=nonstopmode -halt-on-error -output-directory=$(BUILD_DIR) $(TARGET).tex
-	$(TEX) -interaction=nonstopmode -halt-on-error -output-directory=$(BUILD_DIR) $(TARGET).tex
+	$(TEX) -interaction=nonstopmode -halt-on-error -output-directory=$(BUILD_DIR) $(TARGET).tex > $(BUILD_DIR)/pdflatex-1.log || (tail -80 $(BUILD_DIR)/pdflatex-1.log; false)
+	$(BIB) $(BUILD_DIR)/$(TARGET) > $(BUILD_DIR)/bibtex.log || (tail -80 $(BUILD_DIR)/bibtex.log; false)
+	$(TEX) -interaction=nonstopmode -halt-on-error -output-directory=$(BUILD_DIR) $(TARGET).tex > $(BUILD_DIR)/pdflatex-2.log || (tail -80 $(BUILD_DIR)/pdflatex-2.log; false)
+	$(TEX) -interaction=nonstopmode -halt-on-error -output-directory=$(BUILD_DIR) $(TARGET).tex > $(BUILD_DIR)/pdflatex-3.log || (tail -80 $(BUILD_DIR)/pdflatex-3.log; false)
 	cp $(BUILD_DIR)/$(TARGET).pdf $(DIST_DIR)/$(PDF_NAME)
 
 clean:

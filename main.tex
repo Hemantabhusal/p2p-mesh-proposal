@@ -1,79 +1,43 @@
-\documentclass[12pt,a4paper]{article}
+\documentclass[12pt]{thapathaliece}
 
-\input{metadata}
-\input{config/packages}
-\input{config/formatting}
-\input{config/commands}
+\input{vars.tex}
+\input{src/frontmatter/abbreviations}
+
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{2}
 
 \begin{document}
 
 \pagenumbering{gobble}
-\input{frontmatter/cover}
+\input{src/frontmatter/cover}
 \clearpage
 
 \pagenumbering{roman}
-\input{frontmatter/acknowledgement}
+\input{src/frontmatter/abstract}
 \clearpage
 
-\input{frontmatter/abstract}
+\input{src/frontmatter/acknowledgement}
 \clearpage
 
-\phantomsection
-\addcontentsline{toc}{section}{Table of Contents}
-\begingroup
-\singlespacing
-\setlength{\parskip}{0pt}
-\tableofcontents
-\endgroup
-\clearpage
-
-\phantomsection
-\addcontentsline{toc}{section}{List of Figures}
-\begingroup
-\singlespacing
-\setlength{\parskip}{0pt}
-\listoffigures
-\endgroup
-\clearpage
-
-\phantomsection
-\addcontentsline{toc}{section}{List of Tables}
-\begingroup
-\singlespacing
-\setlength{\parskip}{0pt}
-\listoftables
-\endgroup
-\clearpage
-
-\input{frontmatter/abbreviations}
+\input{src/frontmatter/toc}
 \clearpage
 
 \pagenumbering{arabic}
 \setcounter{page}{1}
 
-\input{chapters/01_introduction}
-
-\input{chapters/02_literature_review}
-
-\input{chapters/03_system_design}
-
-\input{chapters/04_methodology}
-
-\input{chapters/05_expected_outcome}
-
-\input{chapters/07_feasibility_study}
-
-\input{chapters/08_project_timeline}
-
-\clearpage
-\input{chapters/09_project_budget}
-
-\clearpage
-\input{chapters/06_limitations_future_work}
+\input{src/chapters/01_introduction}
+\input{src/chapters/02_literature_review}
+\input{src/chapters/03_system_requirements}
+\input{src/chapters/04_system_architecture_working_principle}
+\input{src/chapters/05_protocol_packet_design}
+\input{src/chapters/06_expected_result_outcome}
+\input{src/chapters/07_project_management}
+\input{src/chapters/08_limitations_future_enhancements}
+\input{src/chapters/09_conclusion}
 \clearpage
 
-\phantomsection
-\addcontentsline{toc}{section}{References}
+\renewcommand{\bibname}{REFERENCES}
+\nocite{*}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
