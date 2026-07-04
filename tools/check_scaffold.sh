@@ -55,6 +55,13 @@ grep -Fq "\\chapter{PROJECT MANAGEMENT}" src/chapters/07_project_management.tex
 grep -Fq "\\chapter{LIMITATIONS AND FUTURE ENHANCEMENTS}" src/chapters/08_limitations_future_enhancements.tex
 grep -Fq "\\chapter{CONCLUSION}" src/chapters/09_conclusion.tex
 
+ack_line="$(grep -n "\\\\input{src/frontmatter/acknowledgement}" main.tex | cut -d: -f1)"
+abstract_line="$(grep -n "\\\\input{src/frontmatter/abstract}" main.tex | cut -d: -f1)"
+if (( ack_line >= abstract_line )); then
+  echo "acknowledgement must appear before abstract" >&2
+  exit 1
+fi
+
 if [[ -e metadata.tex || -d config || -d frontmatter || -d chapters ]]; then
   echo "old article-based scaffold files are still present" >&2
   exit 1
@@ -67,11 +74,6 @@ fi
 
 if grep -REq "List of Algorithms|LIST OF ALGORITHMS|LIST OF SYMBOLS|listofalgorithms" main.tex src; then
   echo "active front matter must not include algorithm or symbol lists" >&2
-  exit 1
-fi
-
-if grep -REq "\\\\begin\\{tabular\\}|\\\\begin\\{tabularx\\}" src/chapters; then
-  echo "chapter stubs should not include old tables" >&2
   exit 1
 fi
 

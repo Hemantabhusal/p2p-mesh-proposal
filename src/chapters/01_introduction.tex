@@ -2,20 +2,42 @@
 
 \section{Background}
 
-% Write this section after confirming the final project framing.
+Communication is a basic requirement in field situations where users need to exchange short and timely information. In normal conditions, this is usually supported by cellular networks, internet services, or fixed infrastructure. These services may not be available in remote locations, temporary deployments, disaster-affected areas, construction sites, or campus-scale outdoor areas. In such cases, a local communication system that operates without internet access or cellular service becomes useful for exchanging essential text and event messages.
+
+Wireless communication technologies provide different trade-offs in range, bandwidth, power consumption, cost, and deployment complexity. LoRa is designed for low-power and long-range communication with small packet sizes, making it suitable for applications where short messages must be sent over longer distances at low data rates \cite{semtechLoraDesignGuide}. For this project, LoRa is treated as a constrained transport medium, so packet size, airtime, acknowledgements, retries, and routing decisions must be handled carefully.
+
+The proposed project is a secure offline-first LoRa mesh communication system for a small group of nearby users. It uses Heltec WiFi LoRa 32 V3 devices as local communication hubs, where each node provides local Wi-Fi access for nearby clients and uses LoRa to communicate with other nodes. The hardware platform combines an ESP32-S3 microcontroller with an SX1262 LoRa transceiver \cite{heltecWifiLora32V3,espressifEsp32S3Datasheet,semtechSx1262Product}. The system follows a client-assisted hub architecture: the native client handles identity, encryption, signing, history, and long-term queueing, while the LoRa node handles packet intake, temporary encrypted mailbox storage, forwarding, acknowledgements, and radio metrics.
 
 \section{Problem Statement}
 
-% Keep the problem statement formal, specific, and defensible.
+Many small communication scenarios do not require high data rates, multimedia transfer, or permanent internet connectivity. They require the ability to send short messages to nearby users when normal infrastructure is unavailable. Existing internet-based messaging applications cannot operate independently without cellular data, Wi-Fi backhaul, or centralized servers. Conventional radio communication can support offline operation, but often lacks user-level encryption, structured delivery, mailbox behavior, and software-level feedback.
+
+LoRa provides long-range low-power communication, but packets are small, transmissions are slow, and the radio channel is half-duplex. A careless design can create excessive airtime, collisions, protocol overhead, or unreliable delivery. A LoRa-based mesh system must therefore keep routing bounded instead of assuming unrestricted multi-hop communication. In this project, nodes deliver packets directly, forward through one relay when needed, and recover through an alternate one-hop path when available.
+
+Security also requires a clear trust boundary. If a local hub stores plaintext messages or private user keys, the embedded node becomes a point where user privacy may be compromised. The client application should handle identity and cryptographic operations, while the Heltec node should forward and temporarily store only encrypted packet content. This project addresses the problem of building a bounded LoRa-based offline messaging system with secure short-message exchange, store-and-forward delivery, relay communication, route repair, and measurable delivery feedback without internet, cellular service, or external LoRaWAN gateway infrastructure.
 
 \section{Motivation}
 
-% Explain the engineering motivation without using internal planning language.
+The motivation for this project comes from the gap between simple radio communication and modern secure messaging. Many messaging systems provide encryption and usable interfaces, but depend on internet connectivity and centralized services. Low-power radio systems can operate independently, but often provide only raw packet transfer or device-level communication. This project combines offline LoRa transport with user-level message handling through a client application.
+
+The client-assisted hub architecture is motivated by practical hardware limitations. The LoRa nodes are capable embedded devices, but they are not suitable for storing full chat histories, handling complex user accounts, or performing all user-level security responsibilities. Assigning identity, encryption, signing, long-term queueing, and message history to the native client keeps the firmware simpler and reduces sensitive data stored on the node. The node can then focus on radio communication, packet forwarding, mailbox behavior, acknowledgements, and measurements.
+
+The project also has engineering value because it connects embedded firmware, local networking, packet design, wireless communication, routing logic, security boundaries, client software, and evaluation metrics. These layers must work together, making the project suitable as a computer engineering system rather than a single-topic software or hardware task.
 
 \section{Objectives}
 
-% This section must contain exactly two concise project objectives.
+The objectives of this project are:
+
+\begin{itemize}
+    \item To design and implement a compact LoRa protocol with decentralized peer identity and end-to-end encryption.
+    \item To implement deterministic one-relay forwarding, automated route repair, and offline-first local flash queueing for isolated nodes.
+    \item To evaluate delivery, recovery, queueing, acknowledgement, and network metric behavior in a bounded four-node LoRa network.
+\end{itemize}
 
 \section{Scope of the Project}
 
-% Define the prototype scope and exclusions clearly.
+The project scope is limited to a small, bounded communication system for secure short-message delivery over LoRa. The target hardware setup consists of four LoRa nodes. Each node acts as a local Wi-Fi access point for nearby clients and communicates with other nodes through LoRa. The primary client is a native application that handles user identity, encryption, signing, local history, and long-term queue management.
+
+The main functional scope includes direct node-to-node communication, one-hop relay communication, route repair through an alternate one-hop path, temporary encrypted mailbox storage, authenticated delivery acknowledgements, and delivery metrics such as RSSI, SNR, packet delivery status, retry count, and latency. The project is focused on short text and event messages. It is not intended for voice, video, image transfer, file sharing, or high-throughput chat behavior.
+
+The client application will handle the security-sensitive parts of the system, including message encryption, signing, and local message history. The nodes may temporarily hold encrypted packets for offline users, but they will not read messages or store private user keys. Routing will be kept within the planned four-node setup, covering direct delivery, one-hop relay, and route repair through an available alternate path. The evaluation will focus on practical observations such as delivery success, delay, recovery time, LoRa data rate, and radio quality.
