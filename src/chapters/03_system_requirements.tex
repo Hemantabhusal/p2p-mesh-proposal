@@ -1,9 +1,89 @@
 \chapter{SYSTEM REQUIREMENTS}
 
+System requirements define the functions, quality constraints, and resources needed to develop the proposed LoRa-based offline messaging system. This chapter separates the required system behavior from the hardware and software resources needed to build and evaluate it.
+
 \section{Functional Requirements}
+
+Functional requirements describe the services expected from the system from both the user side and the node side. In this project, the client handles peer identity, secure message preparation, local message state, and packet exchange with the nearby node, while the node handles LoRa delivery, forwarding, temporary storage, and delivery status support. The main functional requirements are summarized in Table~\ref{tab:functional_requirements}.
+
+\begin{table}[H]
+    \centering
+    \caption{Functional requirements of the proposed system}
+    \label{tab:functional_requirements}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Requirement ID} & \textbf{Requirement} & \textbf{Description} \\
+        \hline
+        FR-01 & Direct encrypted messaging & The system supports encrypted message exchange between two clients through their associated LoRa nodes. \\
+        \hline
+        FR-02 & One-hop relay forwarding & A relay node forwards ciphertext when direct delivery is unavailable, without accessing the plaintext message. \\
+        \hline
+        FR-03 & Route repair & The system attempts an alternate one-hop route when the selected delivery path fails. \\
+        \hline
+        FR-04 & Offline queue & Undelivered messages are preserved until a suitable delivery path or recipient mailbox becomes available. \\
+        \hline
+        FR-05 & Authenticated acknowledgement & The receiver returns an authenticated acknowledgement so that the sender can update message status. \\
+        \hline
+    \end{tabularx}
+\end{table}
 
 \section{Non-Functional Requirements}
 
+Non-functional requirements describe the quality constraints under which the system functions must operate. For this project, the main concerns are security, reliability, LoRa efficiency, maintainability, and measurable operation. Table~\ref{tab:non_functional_requirements} summarizes these requirements and the corresponding design response.
+
+\begin{table}[H]
+    \centering
+    \caption{Non-functional requirements of the proposed system}
+    \label{tab:non_functional_requirements}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.2\textwidth}|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Category} & \textbf{Requirement} & \textbf{Design Response} \\
+        \hline
+        Security & Relay nodes must not read plaintext messages. & Client-side end-to-end encryption keeps plaintext and private keys outside the node. \\
+        \hline
+        Reliability & The system should recover from one failed delivery path. & Route repair uses an alternate one-hop path when available. \\
+        \hline
+        Efficiency & LoRa packet size and airtime should remain low. & Compact packet headers and bounded forwarding reduce unnecessary transmission overhead. \\
+        \hline
+        Maintainability & Client and firmware responsibilities should remain separated. & The client handles identity, encryption, and local state, while node firmware handles radio and forwarding behavior. \\
+        \hline
+        Observability & Delivery and radio behavior should be measurable. & Logs include RSSI/SNR, latency, packet delivery status, retry count, and route information. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
 \section{Hardware Requirements}
 
+The hardware requirement is centered on a bounded four-node LoRa network. The selected node platform combines an ESP32-S3 microcontroller and an SX1262 LoRa transceiver, which provides both local Wi-Fi capability and long-range low-power radio communication \cite{heltecWifiLora32V3,espressifEsp32S3Datasheet,semtechSx1262Product}. The required hardware components are:
+
+\begin{itemize}
+    \item \textbf{LoRa nodes:} Four ESP32-S3 and SX1262 based LoRa development boards for direct delivery, relay delivery, route repair, offline mailbox behavior, and radio metric collection.
+
+    \item \textbf{LoRa antennas:} A compatible antenna for each node. Stable antenna connection is necessary because antenna quality directly affects packet delivery, RSSI, SNR, and practical range.
+
+    \item \textbf{Client devices:} A laptop or desktop computer with Wi-Fi support for running the native client application and connecting to the local node.
+
+    \item \textbf{Power and programming accessories:} USB data cables for firmware flashing, serial monitoring, and development power, along with power banks or suitable battery supplies for field-style testing.
+
+    \item \textbf{Testing area:} An indoor or outdoor area with enough node separation to test direct links, relay links, route repair, offline delivery, and radio signal variation.
+\end{itemize}
+
 \section{Software Requirements}
+
+Software requirements describe the tools, libraries, and runtime support needed to build the firmware, client application, and evaluation logs. The required software components are:
+
+\begin{itemize}
+    \item \textbf{Firmware toolchain:} Arduino framework, ESP-IDF, PlatformIO, or an equivalent ESP32-S3 development environment with firmware flashing and serial monitoring support.
+
+    \item \textbf{LoRa radio library:} An SX1262-compatible library for radio configuration, packet transmission, packet reception, and RSSI/SNR reading.
+
+    \item \textbf{Embedded storage support:} LittleFS or an equivalent flash-backed storage system for temporary packet storage on the node.
+
+    \item \textbf{Client development toolchain:} Go toolchain for developing and building the native client application.
+
+    \item \textbf{Cryptographic library support:} Library support for the selected E2EE primitives, message authentication, and replay protection.
+\end{itemize}
