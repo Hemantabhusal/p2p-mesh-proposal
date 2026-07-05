@@ -2,18 +2,64 @@
 
 \section{Overall System Architecture}
 
+The proposed system follows a client-assisted LoRa hub architecture in which user-level logic and radio-level logic are intentionally separated. A user interacts with a native client application running on a laptop or similar device, while a nearby LoRa node provides local access and node-to-node communication. The client prepares messages, applies cryptographic operations, maintains local history, and keeps long-term queue state. The node receives prepared packets from the client, checks the outer routing information, manages temporary encrypted storage, and transmits packets through the LoRa radio.
+
+This separation keeps the trust boundary clear. A LoRa node may act as a sender hub, relay, receiver hub, or temporary mailbox, so it should not be treated as a place for plaintext user messages or private keys. The node only needs the outer packet metadata required for forwarding, acknowledgement handling, duplicate filtering, and radio measurement. The encrypted inner payload remains meaningful only to the sender and receiver clients.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/layered_system_architecture_trimmed.png}
+    \caption{Layered architecture of the client-assisted LoRa mesh system}
+    \label{fig:layered_system_architecture}
+\end{figure}
+
+Figure~\ref{fig:layered_system_architecture} shows the main responsibility split in the system. The user interface layer contains the client device and native client application. The local network edge provides Wi-Fi access and a local packet API for packet submission and retrieval. The node-side routing and mailbox logic validates packet metadata, selects direct or relay delivery, stores encrypted packets when immediate delivery is not possible, and records radio indicators. The physical transport layer uses the SX1262 LoRa transceiver and antenna for wireless packet exchange.
+
+The architecture is designed for a bounded four-node network rather than an unrestricted mesh. This keeps routing behavior explainable and measurable while still supporting the important cases required by the project: direct communication, one-hop relay communication, route repair, and offline queue delivery. Figure~\ref{fig:overall_system_topology} shows the same idea from a deployment point of view, where local clients connect to nearby nodes and LoRa links carry encrypted packets between nodes.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/overall_system_architecture_trimmed.png}
+    \caption{Overall topology of the proposed LoRa mesh communication system}
+    \label{fig:overall_system_topology}
+\end{figure}
+
+The two architecture figures serve different purposes. Figure~\ref{fig:layered_system_architecture} explains responsibility inside a node-assisted communication stack, while Figure~\ref{fig:overall_system_topology} shows how clients, local nodes, relay nodes, and receiver-side clients are arranged in the network. The remaining working-principle sections describe the same system through specific packet movement scenarios.
+
 \section{Working Principle of the System}
+
+The working principle of the system is based on exchanging compact encrypted packets between LoRa nodes. A sender client prepares the message and submits the resulting packet to its nearby node through the local Wi-Fi interface. The node then decides whether the destination can be reached directly or whether a relay path is required. The receiving node delivers the encrypted payload to the receiver client, where verification and decryption are performed locally.
+
+The node-to-node flow uses two main packet roles. A \texttt{DATA} packet carries the encrypted inner payload and the outer routing metadata needed by the nodes. A \texttt{DELIVERY\_ACK} packet confirms successful delivery and allows the sender side to update its message state. This acknowledgement is important because LoRa communication is slow compared to Wi-Fi, and unnecessary retransmission increases airtime and channel usage.
+
+The system gives priority to the simplest usable path. Direct delivery is attempted when the receiver node is reachable. If the direct path is not available, the sender node can use a known one-hop relay. In both cases, the node handles packet movement, while the client handles message meaning and user security.
 
 \subsection{Two-Node Direct Communication}
 
+Two-node direct communication is the simplest working case of the system. It applies when the sender node and receiver node are within each other's LoRa coverage area. In Figure~\ref{fig:direct_two_node}, node A represents the sender-side node and node Z represents the receiver-side node. The overlapping coverage region indicates that both nodes can communicate without using a relay.
+
+In this case, the sender client encrypts and signs the message before giving it to node A. Node A transmits the \texttt{DATA} packet directly over LoRa to node Z. Node Z checks the outer packet information, accepts the packet if it is valid, and makes the encrypted payload available to the receiver client. The receiver client then verifies and decrypts the message locally.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{assets/diagrams/direct_two_node.png}
+    \caption{Two-node direct communication scenario}
+    \label{fig:direct_two_node}
+\end{figure}
+
+The acknowledgement follows the reverse direction after the receiver side confirms delivery. The sender node uses this \texttt{DELIVERY\_ACK} to update packet state and inform the sender client. Direct communication is preferred because it uses the fewest LoRa transmissions, produces lower delay, and avoids relay overhead.
+
 \subsection{Three-Node One-Hop Relay Communication}
 
-\subsection{Four-Node Route Repair Scenario}
+Three-node one-hop relay communication is used when the sender and receiver are not directly reachable, but an intermediate node can communicate with both sides. In Figure~\ref{fig:one_hop_relay}, node A represents the sender-side node, node Z represents the receiver-side node, and node B acts as the relay. The relay extends the communication path without requiring every node to be within direct range of every other node.
 
-\subsection{Offline Queue Delivery Scenario}
+The sender node forwards the \texttt{DATA} packet to the relay node after determining that direct delivery is not available. The relay node reads only the outer routing fields, such as destination, packet type, packet identifier, and hop information. It does not decrypt the inner payload. Its job is to reject invalid or duplicate packets and forward valid ciphertext toward the receiver node.
 
-\section{Client-Assisted Heltec Hub Architecture}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.62\textwidth]{assets/diagrams/one_hop_relay.png}
+    \caption{Three-node one-hop relay communication scenario}
+    \label{fig:one_hop_relay}
+\end{figure}
 
-\section{Security Boundary and Trust Model}
-
-\section{Offline Queue and Mailbox Design}
+After node Z receives the packet, the receiver client verifies and decrypts the message. A delivery acknowledgement then returns through the relay path so that node A and the sender client can update delivery state. Compared to direct communication, one-hop relay forwarding increases airtime because the packet is transmitted over two LoRa links. However, it improves reachability while keeping routing bounded and simple enough for controlled testing.

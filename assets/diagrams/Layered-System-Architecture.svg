@@ -1,133 +1,122 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1050" viewBox="0 0 1800 1050">
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="1180" viewBox="0 0 1260 1180">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#111111"/>
     </marker>
     <style>
       .bg { fill: #ffffff; }
-      .panel { fill: none; stroke: #111111; stroke-width: 2; }
-      .box { fill: none; stroke: #111111; stroke-width: 2; }
-      .dashbox { fill: none; stroke: #111111; stroke-width: 2; stroke-dasharray: 8 7; }
-      .title { font-family: Arial, Helvetica, sans-serif; font-size: 25px; font-weight: 700; fill: #111111; }
-      .label { font-family: Arial, Helvetica, sans-serif; font-size: 22px; font-weight: 700; fill: #111111; }
-      .text { font-family: Arial, Helvetica, sans-serif; font-size: 18px; fill: #111111; }
-      .small { font-family: Arial, Helvetica, sans-serif; font-size: 16px; fill: #111111; }
-      .line { stroke: #111111; stroke-width: 2.3; fill: none; marker-end: url(#arrow); }
-      .plain { stroke: #111111; stroke-width: 2.3; fill: none; }
-      .dash { stroke: #111111; stroke-width: 2.2; stroke-dasharray: 9 7; fill: none; marker-end: url(#arrow); }
+      .panel { fill: none; stroke: #111111; stroke-width: 2.2; }
+      .box { fill: none; stroke: #111111; stroke-width: 2.2; }
+      .title { font-family: Arial, Helvetica, sans-serif; font-size: 32px; font-weight: 700; fill: #111111; }
+      .label { font-family: Arial, Helvetica, sans-serif; font-size: 28px; font-weight: 700; fill: #111111; }
+      .text { font-family: Arial, Helvetica, sans-serif; font-size: 23px; fill: #111111; }
+      .small { font-family: Arial, Helvetica, sans-serif; font-size: 20px; fill: #111111; }
+      .line { stroke: #111111; stroke-width: 2.6; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #111111; stroke-width: 2.4; stroke-dasharray: 10 8; fill: none; marker-end: url(#arrow); }
     </style>
   </defs>
 
-  <rect class="bg" width="1800" height="1050"/>
+  <rect class="bg" width="1260" height="1180"/>
 
-  <!-- User Interface -->
-  <g id="user-interface" transform="translate(0,55)">
-  <rect x="35" y="55" width="305" height="405" class="panel"/>
-  <text x="188" y="105" text-anchor="middle" class="title">User Interface</text>
+  <!-- User interface -->
+  <rect x="35" y="80" width="285" height="405" class="panel"/>
+  <text x="178" y="130" text-anchor="middle" class="title">User Interface</text>
 
-  <rect x="75" y="155" width="225" height="105" class="box"/>
-  <text x="188" y="195" text-anchor="middle" class="text">User Device</text>
-  <text x="188" y="225" text-anchor="middle" class="small">(Laptop)</text>
+  <rect x="70" y="175" width="215" height="110" class="box"/>
+  <text x="178" y="218" text-anchor="middle" class="text">User Device</text>
+  <text x="178" y="250" text-anchor="middle" class="small">(Laptop)</text>
 
-  <rect x="75" y="330" width="225" height="100" class="box"/>
-  <text x="188" y="368" text-anchor="middle" class="text">Native Go TUI</text>
-  <text x="188" y="397" text-anchor="middle" class="small">keys, E2EE, queue</text>
+  <rect x="70" y="355" width="215" height="100" class="box"/>
+  <text x="178" y="394" text-anchor="middle" class="text">Native Go TUI</text>
+  <text x="178" y="426" text-anchor="middle" class="small">keys, E2EE, queue</text>
 
-  <path d="M 188 260 L 188 330" class="line"/>
-  </g>
+  <path d="M 178 285 L 178 355" class="line"/>
 
   <!-- Local network edge -->
-  <rect x="510" y="80" width="330" height="650" class="panel"/>
-  <text x="675" y="130" text-anchor="middle" class="title">Heltec Network Edge</text>
+  <rect x="410" y="80" width="330" height="650" class="panel"/>
+  <text x="575" y="130" text-anchor="middle" class="title">Heltec Network Edge</text>
 
-  <rect x="565" y="180" width="220" height="125" class="box"/>
-  <text x="675" y="220" text-anchor="middle" class="text">Wi-Fi Access Point</text>
-  <text x="675" y="250" text-anchor="middle" class="small">local node hub</text>
-  <text x="675" y="280" text-anchor="middle" class="small">client registry</text>
+  <rect x="460" y="180" width="230" height="125" class="box"/>
+  <text x="575" y="220" text-anchor="middle" class="text">Wi-Fi Access Point</text>
+  <text x="575" y="252" text-anchor="middle" class="small">local node hub</text>
+  <text x="575" y="283" text-anchor="middle" class="small">client registry</text>
 
-  <rect x="565" y="375" width="220" height="120" class="box"/>
-  <text x="675" y="418" text-anchor="middle" class="text">Local Packet API</text>
-  <text x="675" y="448" text-anchor="middle" class="small">HTTP POST /send</text>
-  <text x="675" y="476" text-anchor="middle" class="small">HTTP GET /pull</text>
+  <rect x="460" y="375" width="230" height="120" class="box"/>
+  <text x="575" y="418" text-anchor="middle" class="text">Local Packet API</text>
+  <text x="575" y="450" text-anchor="middle" class="small">HTTP POST /send</text>
+  <text x="575" y="480" text-anchor="middle" class="small">HTTP GET /pull</text>
 
-  <rect x="565" y="565" width="220" height="115" class="box"/>
-  <text x="675" y="605" text-anchor="middle" class="text">Encrypted Mailbox</text>
-  <text x="675" y="635" text-anchor="middle" class="small">short-term storage</text>
-  <text x="675" y="663" text-anchor="middle" class="small">ACK forwarding</text>
+  <rect x="460" y="565" width="230" height="115" class="box"/>
+  <text x="575" y="605" text-anchor="middle" class="text">Encrypted Mailbox</text>
+  <text x="575" y="637" text-anchor="middle" class="small">short-term storage</text>
+  <text x="575" y="667" text-anchor="middle" class="small">ACK forwarding</text>
 
-  <path d="M 675 305 L 675 375" class="line"/>
-  <path d="M 675 495 L 675 565" class="line"/>
+  <path d="M 575 305 L 575 375" class="line"/>
+  <path d="M 575 495 L 575 565" class="line"/>
 
   <!-- Smart hub -->
-  <rect x="1015" y="80" width="340" height="650" class="panel"/>
-  <text x="1185" y="130" text-anchor="middle" class="title">Heltec Smart Hub</text>
+  <rect x="880" y="80" width="340" height="650" class="panel"/>
+  <text x="1050" y="130" text-anchor="middle" class="title">Heltec Smart Hub</text>
 
-  <rect x="1070" y="180" width="230" height="115" class="box"/>
-  <text x="1185" y="222" text-anchor="middle" class="text">Packet Validation</text>
-  <text x="1185" y="252" text-anchor="middle" class="small">header, TTL, duplicate</text>
-  <text x="1185" y="280" text-anchor="middle" class="small">no plaintext access</text>
+  <rect x="935" y="180" width="230" height="115" class="box"/>
+  <text x="1050" y="222" text-anchor="middle" class="text">Packet Validation</text>
+  <text x="1050" y="254" text-anchor="middle" class="small">header, TTL, duplicate</text>
+  <text x="1050" y="284" text-anchor="middle" class="small">no plaintext access</text>
 
-  <rect x="1070" y="365" width="230" height="125" class="box"/>
-  <text x="1185" y="407" text-anchor="middle" class="text">Routing Engine</text>
-  <text x="1185" y="437" text-anchor="middle" class="small">direct route</text>
-  <text x="1185" y="465" text-anchor="middle" class="small">one-hop relay repair</text>
+  <rect x="935" y="365" width="230" height="125" class="box"/>
+  <text x="1050" y="407" text-anchor="middle" class="text">Routing Engine</text>
+  <text x="1050" y="439" text-anchor="middle" class="small">direct route</text>
+  <text x="1050" y="469" text-anchor="middle" class="small">one-hop relay repair</text>
 
-  <rect x="1070" y="565" width="230" height="115" class="box"/>
-  <text x="1185" y="605" text-anchor="middle" class="text">LoRa TX Queue</text>
-  <text x="1185" y="635" text-anchor="middle" class="small">retry state</text>
-  <text x="1185" y="663" text-anchor="middle" class="small">RSSI/SNR metrics</text>
+  <rect x="935" y="565" width="230" height="115" class="box"/>
+  <text x="1050" y="605" text-anchor="middle" class="text">LoRa TX Queue</text>
+  <text x="1050" y="637" text-anchor="middle" class="small">retry state</text>
+  <text x="1050" y="667" text-anchor="middle" class="small">RSSI/SNR metrics</text>
 
-  <path d="M 1185 295 L 1185 365" class="line"/>
-  <path d="M 1185 490 L 1185 565" class="line"/>
+  <path d="M 1050 295 L 1050 365" class="line"/>
+  <path d="M 1050 490 L 1050 565" class="line"/>
 
-  <!-- Physical transport -->
-  <rect x="1495" y="155" width="270" height="440" class="panel"/>
-  <text x="1630" y="205" text-anchor="middle" class="title">Physical Transport</text>
-  <text x="1630" y="235" text-anchor="middle" class="title">Layer</text>
+  <!-- Receiver node -->
+  <rect x="410" y="820" width="330" height="220" class="panel"/>
+  <text x="575" y="868" text-anchor="middle" class="title">Receiver Node</text>
 
-  <rect x="1540" y="295" width="180" height="110" class="box"/>
-  <text x="1630" y="335" text-anchor="middle" class="text">LoRa Chip</text>
-  <text x="1630" y="365" text-anchor="middle" class="small">SX1262</text>
-  <text x="1630" y="392" text-anchor="middle" class="small">Heltec V3</text>
+  <rect x="455" y="910" width="240" height="95" class="box"/>
+  <text x="575" y="947" text-anchor="middle" class="text">Mailbox + Client Pull</text>
+  <text x="575" y="979" text-anchor="middle" class="small">verify, decrypt on client</text>
 
-  <rect x="1540" y="475" width="180" height="95" class="box"/>
-  <text x="1630" y="512" text-anchor="middle" class="text">RF Frontend</text>
-  <text x="1630" y="542" text-anchor="middle" class="small">CAD / LBT</text>
+  <!-- Physical transport under the smart hub -->
+  <rect x="880" y="760" width="340" height="400" class="panel"/>
+  <text x="1050" y="810" text-anchor="middle" class="title">Physical Transport</text>
+  <text x="1050" y="843" text-anchor="middle" class="title">Layer</text>
 
-  <path d="M 1630 405 L 1630 475" class="line"/>
+  <rect x="935" y="880" width="230" height="90" class="box"/>
+  <text x="1050" y="912" text-anchor="middle" class="text">LoRa Chip</text>
+  <text x="1050" y="944" text-anchor="middle" class="small">SX1262 transceiver</text>
 
-  <rect x="1530" y="830" width="200" height="95" class="box"/>
-  <text x="1630" y="878" text-anchor="middle" class="label">LoRa Antenna</text>
+  <rect x="935" y="1000" width="230" height="75" class="box"/>
+  <text x="1050" y="1030" text-anchor="middle" class="text">RF Frontend</text>
+  <text x="1050" y="1060" text-anchor="middle" class="small">CAD / LBT</text>
 
-  <path d="M 1630 570 L 1630 830" class="line"/>
+  <rect x="935" y="1088" width="230" height="62" class="box"/>
+  <text x="1050" y="1128" text-anchor="middle" class="label">LoRa Antenna</text>
 
-  <!-- Receiver -->
-  <rect x="1015" y="790" width="340" height="215" class="panel"/>
-  <text x="1185" y="838" text-anchor="middle" class="title">Receiver Node</text>
-
-  <rect x="1065" y="875" width="240" height="95" class="box"/>
-  <text x="1185" y="912" text-anchor="middle" class="text">Mailbox + Client Pull</text>
-  <text x="1185" y="942" text-anchor="middle" class="small">verify, decrypt on client</text>
+  <path d="M 1050 970 L 1050 1000" class="line"/>
+  <path d="M 1050 1075 L 1050 1088" class="line"/>
 
   <!-- Links -->
-  <path d="M 300 435 L 510 435" class="line"/>
-  <text x="405" y="405" text-anchor="middle" class="small">Wi-Fi</text>
-  <text x="405" y="428" text-anchor="middle" class="small">encrypted packet</text>
+  <path d="M 285 405 L 410 435" class="line"/>
+  <text x="350" y="390" text-anchor="middle" class="small">Wi-Fi</text>
 
-  <path d="M 840 435 L 1015 435" class="line"/>
-  <text x="928" y="395" text-anchor="middle" class="small">HTTP packet submit</text>
-  <text x="928" y="418" text-anchor="middle" class="small">ciphertext only</text>
+  <path d="M 690 435 L 880 435" class="line"/>
+  <text x="785" y="408" text-anchor="middle" class="small">HTTP submit</text>
 
-  <path d="M 1300 622 L 1425 622 L 1425 350 L 1495 350" class="line"/>
-  <text x="1395" y="602" text-anchor="middle" class="small">SPI bus</text>
+  <path d="M 1050 680 L 1050 760" class="line"/>
+  <text x="1115" y="723" text-anchor="middle" class="small">SPI bus</text>
 
-  <path d="M 1530 878 L 1440 878 L 1440 910 L 1355 910" class="line"/>
-  <text x="1455" y="850" text-anchor="middle" class="small">LoRa RF link</text>
-  <text x="1455" y="873" text-anchor="middle" class="small">air interface</text>
+  <path d="M 935 1119 L 800 1119 L 800 960 L 740 960" class="line"/>
+  <text x="807" y="1078" text-anchor="middle" class="small">LoRa RF link</text>
+  <text x="807" y="1104" text-anchor="middle" class="small">air interface</text>
 
-  <path d="M 1185 790 L 1185 680" class="line"/>
-  <text x="1275" y="755" text-anchor="middle" class="small">DATA / DELIVERY_ACK</text>
-
-  <path d="M 1185 875 L 1185 730" class="dash"/>
-  <text x="1095" y="770" text-anchor="middle" class="small">route repair</text>
+  <path d="M 575 820 C 650 745, 825 735, 935 430" class="dash"/>
+  <text x="775" y="760" text-anchor="middle" class="small">route repair</text>
 </svg>
