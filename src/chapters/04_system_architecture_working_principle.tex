@@ -2,7 +2,7 @@
 
 \section{Overall System Architecture}
 
-The proposed system follows a client-assisted LoRa hub architecture in which user-level logic and radio-level logic are intentionally separated. A user interacts with a native client application running on a laptop or similar device, while a nearby LoRa node provides local access and node-to-node communication. The client prepares messages, applies cryptographic operations, maintains local history, and keeps long-term queue state. The node receives prepared packets from the client, checks the outer routing information, manages temporary encrypted storage, and transmits packets through the LoRa radio.
+The proposed system follows a client-assisted LoRa hub architecture in which user-level logic and radio-level logic are intentionally separated. A user interacts with a native client application running on a laptop or desktop client, while a nearby LoRa node provides local access and node-to-node communication. The client prepares messages, applies cryptographic operations, maintains local history, and keeps long-term queue state. The node receives prepared packets from the client, checks the outer routing information, manages temporary encrypted storage, and transmits packets through the LoRa radio.
 
 This separation keeps the trust boundary clear. A LoRa node may act as a sender hub, relay, receiver hub, or temporary mailbox, so it should not be treated as a place for plaintext user messages or private keys. The node only needs the outer packet metadata required for forwarding, acknowledgement handling, duplicate filtering, and radio measurement. The encrypted inner payload remains meaningful only to the sender and receiver clients.
 
@@ -63,3 +63,92 @@ The sender node forwards the \texttt{DATA} packet to the relay node after determ
 \end{figure}
 
 After node Z receives the packet, the receiver client verifies and decrypts the message. A delivery acknowledgement then returns through the relay path so that node A and the sender client can update delivery state. Compared to direct communication, one-hop relay forwarding increases airtime because the packet is transmitted over two LoRa links. However, it improves reachability while keeping routing bounded and simple enough for controlled testing.
+
+\subsection{Four-Node Route Repair Scenario}
+
+Four-node route repair is used when the currently selected path fails but another bounded one-hop path is still available. In this scenario, node A is the sender-side node, node Z is the receiver-side node, and two intermediate nodes provide possible relay paths. The system first attempts the selected route, such as A--B--Z. If node A does not receive a valid acknowledgement within the retry window, the route is treated as failed for that packet and the next candidate relay is selected from the local route table.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{assets/diagrams/route_repair_concept.png}
+    \caption{Four-node route repair scenario using an alternate relay path}
+    \label{fig:route_repair_concept}
+\end{figure}
+
+Figure~\ref{fig:route_repair_concept} shows the important idea behind the repair process: route recovery is not unrestricted flooding. The sender node does not broadcast the same packet blindly to every nearby node. It chooses an alternate candidate that is already known to provide a one-hop path toward the receiver. This keeps the behavior predictable and reduces unnecessary LoRa airtime.
+
+The repair decision depends on packet state rather than message content. A relay candidate is usable only if it has not already handled the same packet, the retry limit has not been exceeded, and the packet time-to-live still allows forwarding. The recovery time can be expressed as:
+
+\begin{equation}
+    T_{repair} = T_{detect} + T_{select} + T_{retransmit} + T_{ack}
+    \label{eq:route_repair_time}
+\end{equation}
+
+where \(T_{detect}\) is the time required to detect the failed path, \(T_{select}\) is the alternate relay selection time, \(T_{retransmit}\) is the LoRa retransmission time through the new path, and \(T_{ack}\) is the acknowledgement return time. This value is useful during evaluation because it separates path failure detection from actual radio transmission delay.
+
+\subsection{Offline Queue Delivery Scenario}
+
+Offline queue delivery handles the case where the destination client or destination-side node is temporarily unavailable. The sender client does not discard the message after the first failed attempt. Instead, it keeps the encrypted packet and long-term retry state in its local queue. When a retry is due, the client submits the queued packet to the sender-side node, and the node performs route selection and LoRa transmission for that attempt. The queued packet remains ciphertext throughout this process, so offline storage does not require the node to understand the message body.
+
+The delivery state is updated only after a valid \texttt{DELIVERY\_ACK} returns from the receiver side. Until then, the message remains in a pending or waiting state. This avoids a common problem in delay-tolerant messaging: a packet may be transmitted over radio, but the system cannot call it delivered unless the receiver confirms it. Duplicate packet identifiers are used so that repeated attempts do not create multiple copies of the same user message.
+
+\begin{algorithm}[H]
+    \caption{Client-side queue scheduler for offline delivery}
+    \label{alg:offline_queue_delivery}
+    \begin{algorithmic}[1]
+        \State Select the oldest client-queued packet whose retry limit and expiry time are still valid.
+        \If{a direct route to the destination node is available}
+            \State Submit the packet to the local node for direct transmission and mark it as \texttt{waiting\_ack}.
+        \ElsIf{a valid one-hop relay route is available}
+            \State Submit the packet to the local node with the selected relay and mark it as \texttt{waiting\_ack}.
+        \Else
+            \State Keep the packet in the client queue until the next scheduling interval.
+        \EndIf
+        \If{a valid \texttt{DELIVERY\_ACK} is received}
+            \State Mark the packet as delivered and remove it from the active retry queue.
+        \Else
+            \State Increase the retry counter and keep the packet pending until expiry or retry limit.
+        \EndIf
+    \end{algorithmic}
+\end{algorithm}
+
+\section{Client-Assisted Heltec Hub Architecture}
+
+The proposed node is designed as a client-assisted hub rather than a fully independent messaging computer. The client application performs user-facing work: identity management, private key storage, encryption, decryption, message composition, local history, and long-term queue ownership. The node provides the local wireless entry point and the LoRa transport path. It accepts prepared packets from the client, checks routing metadata, stores short-term encrypted packets when needed, and uses the radio layer for direct, relay, and repaired delivery.
+
+This split reduces the amount of sensitive data exposed to the embedded device. A node can lose power, reset, relay packets for another user, or temporarily store an offline packet without receiving plaintext content. The embedded side still remains important because it controls packet timing, route selection, duplicate filtering, and radio measurement. The design therefore separates message meaning from packet movement.
+
+At the client side, the important state includes plaintext drafts, private keys, contact identity, local message history, and long-term queue status. At the node side, the important state is transport oriented: visible packet metadata, route entries, retry counters, duplicate caches, temporary mailbox entries, and radio measurements such as RSSI and SNR. This distinction keeps the hub useful for communication while limiting what it can expose if the embedded device is reset, shared, or used as a relay.
+
+\section{Security Boundary and Trust Model}
+
+The security boundary is placed at the client application. Sender and receiver clients are trusted to protect private keys, prepare authenticated ciphertext, verify received data, and decrypt messages. Nodes are trusted for availability and forwarding behavior only. They may help packets move across the LoRa network, but they are not trusted with message content or long-term user secrets.
+
+The outer packet header remains visible because the network needs it for routing, duplicate detection, acknowledgement handling, and retry control. The inner payload is protected before it reaches the node. A compact authenticated-encryption model for the inner payload can be represented as:
+
+\begin{equation}
+    (C, \mathrm{tag}) =
+    \operatorname{AEAD\mbox{-}Encrypt}(K_{\mathrm{session}}, \mathrm{nonce}, P, AD)
+    \label{eq:aead_payload}
+\end{equation}
+
+where \(P\) is the plaintext message, \(C\) is the ciphertext, \(\mathrm{tag}\) is the authentication tag, \(K_{\mathrm{session}}\) is the derived session key, \(\mathrm{nonce}\) prevents repeated encryption under the same key stream, and \(AD\) represents associated data such as packet type, sender identity, receiver identity, or packet identifier. The associated data is authenticated but not necessarily hidden, which is useful when routing fields must remain readable to nodes.
+
+The trust model assumes that relay nodes may observe timing, packet size, sender and receiver identifiers used for routing, and repeated transmission attempts. They should still be unable to read or modify the message body without detection. Replay protection is handled through packet identifiers, nonce or counter values, duplicate caches, and acknowledgement state. A replayed packet with an old identifier can be dropped, while a modified ciphertext fails authentication at the receiving client.
+
+\section{Offline Queue and Mailbox Design}
+
+The offline design uses two storage concepts with different lifetimes. The client-side queue is the authoritative store for unsent or unacknowledged user messages. It survives temporary route failure and keeps enough state to retry delivery without asking the user to retype the message. The node-side mailbox is shorter lived. It stores encrypted packets waiting for receiver-side pull or acknowledgement forwarding, but it does not replace the client's local history.
+
+Queue entries move through a small set of states: \texttt{pending}, \texttt{transmitted}, \texttt{waiting\_ack}, \texttt{delivered}, and \texttt{expired}. A packet starts as pending when the client creates it, becomes waiting for acknowledgement after transmission, and is removed from the active retry queue only after a valid acknowledgement arrives. If the retry limit or expiry time is reached first, the entry is marked expired so that the user can see that delivery was not completed.
+
+Each stored entry therefore needs only a compact set of fields: a \texttt{packet\_id} for acknowledgement matching and duplicate rejection, the destination identity used by routing, the encrypted payload, retry count, timestamp or expiry value, and delivery status. The mailbox uses the same idea in a shorter-lived form. It may hold ciphertext for a receiver-side pull or ACK forwarding, but the client remains the authoritative owner of message history and final delivery state.
+
+The storage cost of the queue can be estimated from the number of queued entries and the average serialized entry size:
+
+\begin{equation}
+    M_{queue} = N_{queued} \times S_{entry}
+    \label{eq:queue_storage}
+\end{equation}
+
+where \(M_{queue}\) is the required queue storage, \(N_{queued}\) is the number of queued packets, and \(S_{entry}\) is the average stored size of one packet entry including metadata and ciphertext. This estimate is important because the system runs on constrained devices and should not allow unbounded mailbox growth. In practice, expiry time, retry count, and maximum mailbox size are used together so that offline support remains predictable instead of becoming uncontrolled storage.
