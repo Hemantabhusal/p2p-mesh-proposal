@@ -2,8 +2,44 @@
 
 \section{Project Timeline}
 
-% Timeline content or figure will be added after the user provides the approved chart.
+The project timeline is organized around the main engineering activities required to complete the proposed LoRa communication system. The work begins with requirement study and system design, then moves through protocol development, hardware integration, client-side implementation, testing, documentation, and final refinement. This sequencing allows the core communication model to be validated before detailed evaluation and report preparation.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/gantt_chart.png}
+    \caption{Project timeline represented using a Gantt chart}
+    \label{fig:gantt_chart}
+\end{figure}
+
+Figure~\ref{fig:gantt_chart} shows the planned distribution of tasks across the project duration. The timeline keeps implementation, testing, and documentation as overlapping activities because changes in the firmware, client application, and evaluation method may require report updates as the project matures.
 
 \section{Project Budget}
 
-% Budget content will be added after the user provides the approved values.
+The project budget is prepared as an estimated cost plan for building and testing a four-node LoRa communication setup. The main confirmed hardware expense is the cost of four LoRa nodes, while supporting items such as power accessories, cables, and prototyping materials are estimated for practical development and testing.
+
+\begin{table}[H]
+    \centering
+    \caption{Estimated project budget}
+    \label{tab:project_budget}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.10\textwidth}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{0.22\textwidth}|}
+        \hline
+        \textbf{S.N.} & \textbf{Component / Description} & \textbf{Total (NPR)} \\
+        \hline
+        1 & LoRa nodes for four-node setup, 4 units & 11,500 \\
+        \hline
+        2 & USB data cables and adapters, 4 units & 1,000 \\
+        \hline
+        3 & Power supply or battery support, 4 units & 2,000 \\
+        \hline
+        4 & Antenna, connector, and small accessories & 1,500 \\
+        \hline
+        5 & Documentation, printing, and miscellaneous & 1,500 \\
+        \hline
+        6 & Contingency reserve & 1,500 \\
+        \hline
+        \multicolumn{2}{|r|}{\textbf{Total Estimated Cost}} & \textbf{19,000} \\
+        \hline
+    \end{tabularx}
+\end{table}
