@@ -9,6 +9,43 @@
 \clearpage
 
 \listoftables
+\clearpage
 
-\glsaddall[types={\acronymtype}]
-\printnoidxglossary[type=\acronymtype,title={LIST OF ABBREVIATIONS},style=uniformlist]
+\phantomsection
+\addcontentsline{toc}{chapter}{LIST OF SYMBOLS}
+\chapter*{LIST OF SYMBOLS}
+\begin{tabularx}{\textwidth}{@{}p{0.25\textwidth}X@{}}
+    \(G_{\mathrm{delivered}}\) & Delivered application-level goodput \\
+    \(L_{\mathrm{e2e}}\) & End-to-end message latency \\
+    \(N_{\mathrm{delivered}}\) & Number of packets or messages delivered successfully \\
+    \(N_{\mathrm{sent}}\) & Total number of sent packets or messages \\
+    \(O_{\mathrm{protocol}}\) & Protocol overhead ratio \\
+    \(PDR\) & Packet delivery ratio \\
+    \(R_{\mathrm{eff}}\) & Effective useful LoRa data rate \\
+    \(S_{\mathrm{packet}}\) & Total transmitted packet size \\
+    \(S_{\mathrm{plain}}\) & Usable plaintext content size \\
+    \(T_{\mathrm{recovery}}\) & System recovery time after route failure \\
+\end{tabularx}
+\clearpage
+
+\phantomsection
+\addcontentsline{toc}{chapter}{LIST OF ABBREVIATIONS}
+\chapter*{LIST OF ABBREVIATIONS}
+\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}X@{}}
+    ACK & Acknowledgement \\
+    AEAD & Authenticated Encryption with Associated Data \\
+    API & Application Programming Interface \\
+    AP & Access Point \\
+    CAD & Channel Activity Detection \\
+    E2EE & End-to-End Encryption \\
+    ESP32 & Espressif 32-bit Microcontroller \\
+    HTTP & Hypertext Transfer Protocol \\
+    LBT & Listen Before Talk \\
+    LoRa & Long Range \\
+    LoRaWAN & Long Range Wide Area Network \\
+    NACK & Negative Acknowledgement \\
+    PDR & Packet Delivery Ratio \\
+    RSSI & Received Signal Strength Indicator \\
+    SNR & Signal-to-Noise Ratio \\
+    TUI & Terminal User Interface \\
+\end{tabularx}
