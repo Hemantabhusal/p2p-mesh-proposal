@@ -6,27 +6,6 @@ The evaluation is planned around a bounded four-node LoRa network consisting of 
 
 Each test message is assigned a unique packet identifier before transmission. The sender-side client records the send timestamp, selected route, packet size, retry count, and final delivery state. The receiver side records successful receipt, acknowledgement generation, duplicate rejection, and observed radio indicators such as RSSI and SNR where available. The evaluation does not assume internet access or centralized infrastructure; all delivery decisions are made through local client state and LoRa node behavior.
 
-\begin{table}[H]
-    \centering
-    \caption{Planned evaluation scenarios}
-    \label{tab:evaluation_scenarios}
-    \small
-    \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.26\textwidth}|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Scenario} & \textbf{Route Condition} & \textbf{Measured Behavior} \\
-        \hline
-        Direct delivery & \(A \rightarrow Z\) is reachable & Baseline delivery ratio, acknowledgement delay, packet size, and radio indicators. \\
-        \hline
-        One-hop relay & \(A \rightarrow B \rightarrow Z\) is reachable & Relay forwarding behavior, additional latency, duplicate rejection, and acknowledgement return. \\
-        \hline
-        Route repair & \(A \rightarrow B \rightarrow Z\) fails and \(A \rightarrow C \rightarrow Z\) is available & Recovery time, retry count, alternate route selection, and final acknowledgement state. \\
-        \hline
-        Offline queue & Destination side is temporarily unreachable & Queue retention, retry scheduling, eventual delivery after route availability, and message state transition. \\
-        \hline
-    \end{tabularx}
-\end{table}
-
 \section{Evaluation Metrics}
 
 The evaluation matrix defines how the proposed system will be judged during implementation testing. Since the report is prepared before final experimental readings are available, the metrics are expressed as measurable formulas and expected observations rather than fixed numerical claims.

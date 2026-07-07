@@ -35,36 +35,7 @@ Additional control packets can be added later if the implementation needs explic
 
 The outer packet header is visible to LoRa nodes. It is not intended to carry user message content. Its purpose is to allow the network to move packets correctly while keeping the encrypted inner payload opaque to relays and temporary mailboxes. A relay node should be able to answer simple forwarding questions: what type of packet is this, where should it go, has it already been seen, and is it still valid to forward?
 
-\begin{table}[H]
-    \centering
-    \caption{Outer packet header fields}
-    \label{tab:outer_packet_header}
-    \small
-    \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Field} & \textbf{Visible To} & \textbf{Function} \\
-        \hline
-        \texttt{version} & Nodes and clients & Identifies the packet format version so future changes can be handled safely. \\
-        \hline
-        \texttt{packet\_type} & Nodes and clients & Distinguishes \texttt{DATA} packets from \texttt{DELIVERY\_ACK} packets. \\
-        \hline
-        \texttt{packet\_id} & Nodes and clients & Links retries and acknowledgements to the original packet and supports duplicate rejection. \\
-        \hline
-        \texttt{src\_node} & Nodes and clients & Identifies the node that introduced the packet into the LoRa network. \\
-        \hline
-        \texttt{dst\_node} & Nodes and clients & Identifies the intended destination node or receiver-side mailbox. \\
-        \hline
-        \texttt{next\_hop} & Nodes & Identifies the selected relay or destination for the current transmission attempt. \\
-        \hline
-        \texttt{ttl} & Nodes & Limits forwarding attempts and prevents stale packets from circulating. \\
-        \hline
-        \texttt{flags} & Nodes and clients & Stores small control indicators such as relay delivery, repaired route, queued packet, or acknowledgement state. \\
-        \hline
-        \texttt{payload\_len} & Nodes and clients & Records the encrypted payload length for parsing and validation. \\
-        \hline
-    \end{tabularx}
-\end{table}
+The header contains a small format section, a routing section, and a validation section. The format section includes \texttt{version} and \texttt{packet\_type}, allowing nodes and clients to parse the packet consistently. The routing section includes \texttt{src\_node}, \texttt{dst\_node}, and \texttt{next\_hop}, which identify where the packet entered the LoRa network, where it must eventually reach, and which node should receive the current transmission attempt. The validation section includes \texttt{packet\_id}, \texttt{ttl}, \texttt{flags}, and \texttt{payload\_len}. These fields support duplicate rejection, bounded forwarding, queue status, acknowledgement handling, and safe payload parsing.
 
 The \texttt{packet\_id} is especially important because it connects multiple parts of the system. The client queue uses it to track pending messages, relay nodes use it to reject duplicates, and acknowledgement packets use it to confirm delivery of the correct message. The \texttt{ttl} field is kept small because the project uses direct delivery, one-hop relay, and one-hop route repair rather than unrestricted routing.
 

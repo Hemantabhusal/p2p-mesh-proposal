@@ -60,6 +60,13 @@ Non-functional requirements describe the quality constraints under which the sys
 
 The hardware requirement is centered on a bounded four-node LoRa network. The selected node platform combines an ESP32-S3 microcontroller and an SX1262 LoRa transceiver, which provides both local Wi-Fi capability and long-range low-power radio communication \cite{heltecWifiLora32V3,espressifEsp32S3Datasheet,semtechSx1262Product}. The required hardware components are:
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.58\textwidth]{assets/diagrams/hardware_image.jpg}
+    \caption{LoRa node hardware module with antenna and supporting accessories}
+    \label{fig:hardware_node_components}
+\end{figure}
+
 \begin{itemize}
     \item \textbf{LoRa nodes:} Four ESP32-S3 and SX1262 based LoRa development boards for direct delivery, relay delivery, route repair, offline mailbox behavior, and radio metric collection.
 
