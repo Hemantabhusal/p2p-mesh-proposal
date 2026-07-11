@@ -42,7 +42,7 @@ Packet Delivery Ratio measures the percentage of transmitted messages that are s
     \label{eq:pdr}
 \end{equation}
 
-where \(N_{\mathrm{sent}}\) is the total number of generated \texttt{DATA} packets and \(N_{\mathrm{delivered}}\) is the number of packets that receive a valid \texttt{DELIVERY\_ACK}. For scenario-wise evaluation, the same formula can be applied separately to direct, relay, route repair, and offline queue tests:
+where \(N_{\mathrm{sent}}\) is the total number of generated data packets and \(N_{\mathrm{delivered}}\) is the number of packets that receive a valid delivery acknowledgement. For scenario-wise evaluation, the same formula can be applied separately to direct, relay, route repair, and offline queue tests:
 
 \begin{equation}
     PDR_s = \frac{N_{\mathrm{delivered},s}}{N_{\mathrm{sent},s}} \times 100

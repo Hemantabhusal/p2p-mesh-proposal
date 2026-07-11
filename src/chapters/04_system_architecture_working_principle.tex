@@ -30,7 +30,7 @@ The two architecture figures serve different purposes. Figure~\ref{fig:layered_s
 
 The working principle of the system is based on exchanging compact encrypted packets between LoRa nodes. A sender client prepares the message and submits the resulting packet to its nearby node through the local Wi-Fi interface. The node then decides whether the destination can be reached directly or whether a relay path is required. The receiving node delivers the encrypted payload to the receiver client, where verification and decryption are performed locally.
 
-The node-to-node flow uses two main packet roles. A \texttt{DATA} packet carries the encrypted inner payload and the outer routing metadata needed by the nodes. A \texttt{DELIVERY\_ACK} packet confirms successful delivery and allows the sender side to update its message state. This acknowledgement is important because LoRa communication is slow compared to Wi-Fi, and unnecessary retransmission increases airtime and channel usage.
+The node-to-node flow uses two main packet roles. A data packet carries the encrypted inner payload and the outer routing metadata needed by the nodes. A delivery acknowledgement confirms successful delivery and allows the sender side to update its message state. This acknowledgement is important because LoRa communication is slow compared to Wi-Fi, and unnecessary retransmission increases airtime and channel usage.
 
 The system gives priority to the simplest usable path. Direct delivery is attempted when the receiver node is reachable. If the direct path is not available, the sender node can use a known one-hop relay. In both cases, the node handles packet movement, while the client handles message meaning and user security.
 
@@ -38,7 +38,7 @@ The system gives priority to the simplest usable path. Direct delivery is attemp
 
 Two-node direct communication is the simplest working case of the system. It applies when the sender node and receiver node are within each other's LoRa coverage area. In Figure~\ref{fig:direct_two_node}, node A represents the sender-side node and node Z represents the receiver-side node. The overlapping coverage region indicates that both nodes can communicate without using a relay.
 
-In this case, the sender client encrypts and signs the message before giving it to node A. Node A transmits the \texttt{DATA} packet directly over LoRa to node Z. Node Z checks the outer packet information, accepts the packet if it is valid, and makes the encrypted payload available to the receiver client. The receiver client then verifies and decrypts the message locally.
+In this case, the sender client encrypts and signs the message before giving it to node A. Node A transmits the data packet directly over LoRa to node Z. Node Z checks the outer packet information, accepts the packet if it is valid, and makes the encrypted payload available to the receiver client. The receiver client then verifies and decrypts the message locally.
 
 \begin{figure}[H]
     \centering
@@ -47,13 +47,13 @@ In this case, the sender client encrypts and signs the message before giving it 
     \label{fig:direct_two_node}
 \end{figure}
 
-The acknowledgement follows the reverse direction after the receiver side confirms delivery. The sender node uses this \texttt{DELIVERY\_ACK} to update packet state and inform the sender client. Direct communication is preferred because it uses the fewest LoRa transmissions, produces lower delay, and avoids relay overhead.
+The acknowledgement follows the reverse direction after the receiver side confirms delivery. The sender node uses it to update the packet state and inform the sender client. Direct communication is preferred because it uses the fewest LoRa transmissions, produces lower delay, and avoids relay overhead.
 
 \subsection{Three-Node One-Hop Relay Communication}
 
 Three-node one-hop relay communication is used when the sender and receiver are not directly reachable, but an intermediate node can communicate with both sides. In Figure~\ref{fig:one_hop_relay}, node A represents the sender-side node, node Z represents the receiver-side node, and node B acts as the relay. The relay extends the communication path without requiring every node to be within direct range of every other node.
 
-The sender node forwards the \texttt{DATA} packet to the relay node after determining that direct delivery is not available. The relay node reads only the outer routing fields, such as destination, packet type, packet identifier, and hop information. It does not decrypt the inner payload. Its job is to reject invalid or duplicate packets and forward valid ciphertext toward the receiver node.
+The sender node forwards the data packet to the relay node after determining that direct delivery is not available. The relay node reads only the outer routing fields, such as destination, packet type, packet identifier, and hop information. It does not decrypt the inner payload. Its job is to reject invalid or duplicate packets and forward valid ciphertext toward the receiver node.
 
 \begin{figure}[H]
     \centering
@@ -90,7 +90,7 @@ where \(T_{detect}\) is the time required to detect the failed path, \(T_{select
 
 Offline queue delivery handles the case where the destination client or destination-side node is temporarily unavailable. The sender client does not discard the message after the first failed attempt. Instead, it keeps the encrypted packet and long-term retry state in its local queue. When a retry is due, the client submits the queued packet to the sender-side node, and the node performs route selection and LoRa transmission for that attempt. The queued packet remains ciphertext throughout this process, so offline storage does not require the node to understand the message body.
 
-The delivery state is updated only after a valid \texttt{DELIVERY\_ACK} returns from the receiver side. Until then, the message remains in a pending or waiting state. This avoids a common problem in delay-tolerant messaging: a packet may be transmitted over radio, but the system cannot call it delivered unless the receiver confirms it. Duplicate packet identifiers are used so that repeated attempts do not create multiple copies of the same user message.
+The delivery state is updated only after a valid acknowledgement returns from the receiver side. Until then, the message remains in a pending or waiting state. This avoids a common problem in delay-tolerant messaging: a packet may be transmitted over radio, but the system cannot call it delivered unless the receiver confirms it. Duplicate packet identifiers are used so that repeated attempts do not create multiple copies of the same user message.
 
 \begin{algorithm}[H]
     \caption{Client-side queue scheduler for offline delivery}
@@ -140,9 +140,9 @@ The trust model assumes that relay nodes may observe timing, packet size, sender
 
 The offline design uses two storage concepts with different lifetimes. The client-side queue is the authoritative store for unsent or unacknowledged user messages. It survives temporary route failure and keeps enough state to retry delivery without asking the user to retype the message. The node-side mailbox is shorter lived. It stores encrypted packets waiting for receiver-side pull or acknowledgement forwarding, but it does not replace the client's local history.
 
-Queue entries move through a small set of states: \texttt{pending}, \texttt{transmitted}, \texttt{waiting\_ack}, \texttt{delivered}, and \texttt{expired}. A packet starts as pending when the client creates it, becomes waiting for acknowledgement after transmission, and is removed from the active retry queue only after a valid acknowledgement arrives. If the retry limit or expiry time is reached first, the entry is marked expired so that the user can see that delivery was not completed.
+Queue entries move through a small set of states: pending, transmitted, waiting for acknowledgement, delivered, and expired. A packet starts as pending when the client creates it, becomes waiting for acknowledgement after transmission, and is removed from the active retry queue only after a valid acknowledgement arrives. If the retry limit or expiry time is reached first, the entry is marked expired so that the user can see that delivery was not completed.
 
-Each stored entry therefore needs only a compact set of fields: a \texttt{packet\_id} for acknowledgement matching and duplicate rejection, the destination identity used by routing, the encrypted payload, retry count, timestamp or expiry value, and delivery status. The mailbox uses the same idea in a shorter-lived form. It may hold ciphertext for a receiver-side pull or ACK forwarding, but the client remains the authoritative owner of message history and final delivery state.
+Each stored entry therefore needs only a compact set of fields: a packet identifier for acknowledgement matching and duplicate rejection, the destination identity used by routing, the encrypted payload, retry count, timestamp or expiry value, and delivery status. The mailbox uses the same idea in a shorter-lived form. It may hold ciphertext for a receiver-side pull or acknowledgement forwarding, but the client remains the authoritative owner of message history and final delivery state.
 
 The storage cost of the queue can be estimated from the number of queued entries and the average serialized entry size:
 

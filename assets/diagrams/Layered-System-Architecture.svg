@@ -19,18 +19,18 @@
   <rect class="bg" width="1260" height="1180"/>
 
   <!-- User interface -->
-  <rect x="35" y="80" width="285" height="405" class="panel"/>
-  <text x="178" y="130" text-anchor="middle" class="title">User Interface</text>
+  <rect x="35" y="110" width="285" height="405" class="panel"/>
+  <text x="178" y="160" text-anchor="middle" class="title">User Interface</text>
 
-  <rect x="70" y="175" width="215" height="110" class="box"/>
-  <text x="178" y="218" text-anchor="middle" class="text">User Device</text>
-  <text x="178" y="250" text-anchor="middle" class="small">(Laptop)</text>
+  <rect x="70" y="205" width="215" height="110" class="box"/>
+  <text x="178" y="248" text-anchor="middle" class="text">User Device</text>
+  <text x="178" y="280" text-anchor="middle" class="small">(Laptop)</text>
 
-  <rect x="70" y="355" width="215" height="100" class="box"/>
-  <text x="178" y="394" text-anchor="middle" class="text">Native Go TUI</text>
-  <text x="178" y="426" text-anchor="middle" class="small">keys, E2EE, queue</text>
+  <rect x="70" y="385" width="215" height="100" class="box"/>
+  <text x="178" y="424" text-anchor="middle" class="text">Native Go TUI</text>
+  <text x="178" y="456" text-anchor="middle" class="small">keys, E2EE, queue</text>
 
-  <path d="M 178 285 L 178 355" class="line"/>
+  <path d="M 178 315 L 178 385" class="line"/>
 
   <!-- Local network edge -->
   <rect x="410" y="80" width="330" height="650" class="panel"/>
@@ -104,8 +104,8 @@
   <path d="M 1050 1075 L 1050 1088" class="line"/>
 
   <!-- Links -->
-  <path d="M 285 405 L 410 435" class="line"/>
-  <text x="350" y="390" text-anchor="middle" class="small">Wi-Fi</text>
+  <path d="M 285 435 L 410 435" class="line"/>
+  <text x="350" y="420" text-anchor="middle" class="small">Wi-Fi</text>
 
   <path d="M 690 435 L 880 435" class="line"/>
   <text x="785" y="408" text-anchor="middle" class="small">HTTP submit</text>

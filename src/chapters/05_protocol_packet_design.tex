@@ -8,7 +8,7 @@ The packet design follows four main requirements. First, packet size must remain
 
 \section{Packet Types}
 
-The proposed system requires two primary packet types. A \texttt{DATA} packet carries an encrypted message or queued ciphertext toward the destination node. A \texttt{DELIVERY\_ACK} packet confirms successful delivery and allows the sender-side client to update message state. Keeping the packet type set small makes the protocol easier to test and reduces unnecessary control traffic.
+The proposed system requires two primary packet types: a data packet that carries encrypted content toward the destination and a delivery acknowledgement that confirms successful receipt. Keeping the packet type set small makes the protocol easier to test and reduces unnecessary control traffic.
 
 \begin{table}[H]
     \centering
@@ -33,9 +33,9 @@ Additional control packets can be added later if the implementation needs explic
 
 The outer packet header is visible to LoRa nodes. It is not intended to carry user message content. Its purpose is to allow the network to move packets correctly while keeping the encrypted inner payload opaque to relays and temporary mailboxes. A relay node should be able to answer simple forwarding questions: what type of packet is this, where should it go, has it already been seen, and is it still valid to forward?
 
-The header contains a small format section, a routing section, and a validation section. The format section includes \texttt{version} and \texttt{packet\_type}, allowing nodes and clients to parse the packet consistently. The routing section includes \texttt{src\_node}, \texttt{dst\_node}, and \texttt{next\_hop}, which identify where the packet entered the LoRa network, where it must eventually reach, and which node should receive the current transmission attempt. The validation section includes \texttt{packet\_id}, \texttt{ttl}, \texttt{flags}, and \texttt{payload\_len}. These fields support duplicate rejection, bounded forwarding, queue status, acknowledgement handling, and safe payload parsing.
+The header contains a small format section, a routing section, and a validation section. The format section identifies the protocol version and packet type so that nodes and clients can parse the packet consistently. The routing section identifies the source node, destination node, and next hop. The validation section carries the packet identifier, time-to-live value, control flags, and payload length. Together, these fields support duplicate rejection, bounded forwarding, queue status, acknowledgement handling, and safe payload parsing.
 
-The \texttt{packet\_id} is especially important because it connects multiple parts of the system. The client queue uses it to track pending messages, relay nodes use it to reject duplicates, and acknowledgement packets use it to confirm delivery of the correct message. The \texttt{ttl} field is kept small because the project uses direct delivery, one-hop relay, and one-hop route repair rather than unrestricted routing.
+The packet identifier is especially important because it connects multiple parts of the system. The client queue uses it to track pending messages, relay nodes use it to reject duplicates, and acknowledgement packets use it to confirm delivery of the correct message. The time-to-live value is kept small because the project uses direct delivery, one-hop relay, and one-hop route repair rather than unrestricted routing.
 
 \section{Encrypted Inner Payload}
 
@@ -52,9 +52,9 @@ In Equation~\ref{eq:chapter5_aead_encrypt}, \(P\) is the plaintext inner payload
 
 \section{Acknowledgement Packets}
 
-An acknowledgement packet confirms delivery status for a specific \texttt{DATA} packet. It does not carry the original message body; its main responsibility is to return the acknowledged \texttt{packet\_id} with enough source and destination information to reach the sender side. The system treats acknowledgement as a delivery event, not merely a radio transmission event, so the sender client should mark a message as delivered only after a valid \texttt{DELIVERY\_ACK} is received.
+An acknowledgement packet confirms delivery status for a specific data packet. It does not carry the original message body; its main responsibility is to return the acknowledged packet identifier with enough source and destination information to reach the sender side. The system treats acknowledgement as a delivery event, not merely a radio transmission event, so the sender client marks a message as delivered only after receiving a valid delivery acknowledgement.
 
-For route repair, the acknowledgement also helps identify whether the selected path was successful. If \texttt{A--B--Z} fails to produce a valid acknowledgement, the sender-side node can attempt the alternate path \texttt{A--C--Z} when the retry policy allows it. The acknowledgement still refers to the original \texttt{packet\_id}, so the sender client can update one message state instead of creating a separate delivery record for each route attempt.
+For route repair, the acknowledgement also helps identify whether the selected path was successful. If the path \(A \rightarrow B \rightarrow Z\) fails to produce a valid acknowledgement, the sender-side node can attempt \(A \rightarrow C \rightarrow Z\) when the retry policy allows it. The acknowledgement still refers to the original packet identifier, so the sender client can update one message state instead of creating a separate delivery record for each route attempt.
 
 \section{Packet Size and Payload Budget}
 
@@ -98,4 +98,4 @@ The packet budget also affects retry behavior. A larger packet consumes more air
 
 The protocol uses two layers of protection. The first layer is end-to-end encryption of the inner payload by the client, which protects message content from relay nodes, temporary mailboxes, and unrelated clients. The second layer is packet validation using identifiers, counters or nonces, authentication tags, and duplicate caches. Since the outer header is not private, it should contain only routing and delivery metadata; plaintext message content, private keys, and long-term chat history remain on the client side.
 
-Replay protection depends on freshness and identity. A receiver should reject a packet if the \texttt{packet\_id} has already been accepted, if the nonce or counter has already been used for the same sender context, or if the authentication tag fails. Relay nodes can also maintain a short duplicate cache based on \texttt{packet\_id}, source node, and destination node so that repeated radio reception does not cause repeated forwarding.
+Replay protection depends on freshness and identity. A receiver should reject a packet if its packet identifier has already been accepted, if the nonce or counter has already been used for the same sender context, or if the authentication tag fails. Relay nodes can also maintain a short duplicate cache based on the packet identifier, source node, and destination node so that repeated radio reception does not cause repeated forwarding.
