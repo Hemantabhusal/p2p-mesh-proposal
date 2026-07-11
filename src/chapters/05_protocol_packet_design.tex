@@ -6,8 +6,6 @@ The protocol design must support secure short-message delivery over a constraine
 
 The packet design follows four main requirements. First, packet size must remain compact because LoRa has low data rate and long airtime compared to Wi-Fi. Second, every user message must have a stable packet identifier so that acknowledgements, retries, duplicate detection, and queue updates can refer to the same transmission attempt. Third, the outer header must remain readable to nodes, while the inner payload remains encrypted for the receiving client. Fourth, the packet structure must support direct delivery, one-hop relay forwarding, route repair, and offline queue delivery without requiring uncontrolled multi-hop flooding.
 
-For this report, the packet layout is described at protocol level rather than fixed byte-level implementation. The field names and responsibilities are fixed, while exact field widths can be selected during firmware implementation based on the final LoRa payload limit and memory constraints.
-
 \section{Packet Types}
 
 The proposed system requires two primary packet types. A \texttt{DATA} packet carries an encrypted message or queued ciphertext toward the destination node. A \texttt{DELIVERY\_ACK} packet confirms successful delivery and allows the sender-side client to update message state. Keeping the packet type set small makes the protocol easier to test and reduces unnecessary control traffic.
