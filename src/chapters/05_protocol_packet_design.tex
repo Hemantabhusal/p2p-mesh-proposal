@@ -2,13 +2,23 @@
 
 \section{Packet Design Requirements}
 
-The protocol design must support secure short-message delivery over a constrained LoRa link. The packet format therefore separates the information required by LoRa nodes from the information that belongs only to the sender and receiver clients. Nodes need enough visible metadata to forward packets, reject duplicates, manage retries, and return acknowledgements. They should not need plaintext message content or private user keys.
+The packet format must carry a secure message over a LoRa link without wasting the limited payload space. It therefore separates routing information from user content. Nodes receive enough information to move the packet, while the message itself remains protected for the sender and receiver.
 
-The packet design follows four main requirements. First, packet size must remain compact because LoRa has low data rate and long airtime compared to Wi-Fi. Second, every user message must have a stable packet identifier so that acknowledgements, retries, duplicate detection, and queue updates can refer to the same transmission attempt. Third, the outer header must remain readable to nodes, while the inner payload remains encrypted for the receiving client. Fourth, the packet structure must support direct delivery, one-hop relay forwarding, route repair, and offline queue delivery without requiring uncontrolled multi-hop flooding.
+The design follows four main requirements:
+
+\begin{itemize}
+    \item \textbf{Compact transmission:} Every extra byte increases LoRa airtime. Headers and control fields should therefore remain small enough to leave useful space for the message.
+
+    \item \textbf{Stable identification:} A message keeps the same packet identifier during retries and route changes. This allows acknowledgements and duplicate checks to refer to the correct message.
+
+    \item \textbf{Separated visibility:} Nodes can read the routing header, but only the endpoint clients can read the encrypted inner payload.
+
+    \item \textbf{Bounded forwarding:} The same packet structure supports direct delivery, one relay, route repair, and delayed delivery without uncontrolled flooding.
+\end{itemize}
 
 \section{Packet Types}
 
-The proposed system requires two primary packet types: a data packet that carries encrypted content toward the destination and a delivery acknowledgement that confirms successful receipt. Keeping the packet type set small makes the protocol easier to test and reduces unnecessary control traffic.
+The proposed system uses two primary packet types. One carries encrypted content toward the destination, while the other confirms that the receiver accepted it. Their roles are summarized in Table~\ref{tab:packet_types}.
 
 \begin{table}[H]
     \centering
@@ -27,38 +37,45 @@ The proposed system requires two primary packet types: a data packet that carrie
     \end{tabularx}
 \end{table}
 
-Additional control packets can be added later if the implementation needs explicit neighbor discovery or route advertisement, but they are not required for the bounded four-node behavior described in this proposal. Route selection can be performed using local route entries, recent link observations, and acknowledgement results.
+Keeping this set small reduces control traffic and makes packet handling easier to test. Neighbor discovery and route advertisement packets are outside the current design. Routes are selected from local entries, recent link observations, and acknowledgement results.
 
 \section{Outer Packet Header}
 
-The outer packet header is visible to LoRa nodes. It is not intended to carry user message content. Its purpose is to allow the network to move packets correctly while keeping the encrypted inner payload opaque to relays and temporary mailboxes. A relay node should be able to answer simple forwarding questions: what type of packet is this, where should it go, has it already been seen, and is it still valid to forward?
+The outer header acts as the packet's address label. LoRa nodes can read it to identify the destination, select the next hop, and decide whether the packet is still valid. It contains no plaintext message content.
 
-The header contains a small format section, a routing section, and a validation section. The format section identifies the protocol version and packet type so that nodes and clients can parse the packet consistently. The routing section identifies the source node, destination node, and next hop. The validation section carries the packet identifier, time-to-live value, control flags, and payload length. Together, these fields support duplicate rejection, bounded forwarding, queue status, acknowledgement handling, and safe payload parsing.
+The header first identifies the protocol version and packet type. It then names the source, destination, and next hop. The remaining fields carry the packet identifier, time-to-live value, flags, and payload length.
 
-The packet identifier is especially important because it connects multiple parts of the system. The client queue uses it to track pending messages, relay nodes use it to reject duplicates, and acknowledgement packets use it to confirm delivery of the correct message. The time-to-live value is kept small because the project uses direct delivery, one-hop relay, and one-hop route repair rather than unrestricted routing.
+The packet identifier links the queue, duplicate cache, and acknowledgement to the same message. The time-to-live value limits how far a packet can be forwarded. Together, these fields let a relay make a forwarding decision without seeing the conversation.
 
 \section{Encrypted Inner Payload}
 
-The encrypted inner payload contains the user-level message data and any client-only delivery metadata. A relay or mailbox can store and forward this payload, but it cannot interpret the message. The receiver client verifies and decrypts the payload after it is pulled from the receiver-side node.
+The encrypted inner payload holds the information meant for the receiving user. This may include the message, its timestamp, the sender's client identity, and sequence information. A relay or mailbox can carry this ciphertext, but it cannot interpret it.
 
-The outer header is treated as associated data for encryption where practical. This means selected routing fields can remain visible but still be protected against undetected modification. The receiver can reject a packet if the ciphertext, authentication tag, or associated metadata does not verify.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/conceptual_packet_anatomy.png}
+    \caption{Conceptual packet anatomy showing visible and protected fields}
+    \label{fig:conceptual_packet_anatomy}
+\end{figure}
+
+The sender client prepares the encryption metadata, ciphertext, and authentication tag shown in Figure~\ref{fig:conceptual_packet_anatomy}. The receiver client checks the tag before decrypting the message. If the ciphertext or authenticated routing information was changed, verification fails and the packet is rejected.
 
 \begin{equation}
     (C, T) = \operatorname{AEAD\mbox{-}Encrypt}(K_{\mathrm{session}}, N, P, AD)
     \label{eq:chapter5_aead_encrypt}
 \end{equation}
 
-In Equation~\ref{eq:chapter5_aead_encrypt}, \(P\) is the plaintext inner payload, \(C\) is the ciphertext, \(T\) is the authentication tag, \(K_{\mathrm{session}}\) is the derived session key, \(N\) is a nonce or counter value, and \(AD\) is associated data such as packet type, sender identity, receiver identity, and packet identifier. The plaintext inner payload may contain the message body, message timestamp, sender client identity, and client-level sequence information.
+In Equation~\ref{eq:chapter5_aead_encrypt}, \(P\) is the plaintext and \(C\) is the ciphertext. The session key \(K_{\mathrm{session}}\) and nonce \(N\) are used during encryption, while \(T\) carries the authentication result. The associated data \(AD\) represents visible fields that must remain unchanged even though they are not encrypted.
 
 \section{Acknowledgement Packets}
 
-An acknowledgement packet confirms delivery status for a specific data packet. It does not carry the original message body; its main responsibility is to return the acknowledged packet identifier with enough source and destination information to reach the sender side. The system treats acknowledgement as a delivery event, not merely a radio transmission event, so the sender client marks a message as delivered only after receiving a valid delivery acknowledgement.
+An acknowledgement tells the sender that the receiver accepted a particular message. It returns the original packet identifier but does not repeat the message body. This distinction matters because a successful radio transmission does not by itself prove delivery. The sender marks the message as delivered only after a valid acknowledgement returns.
 
-For route repair, the acknowledgement also helps identify whether the selected path was successful. If the path \(A \rightarrow B \rightarrow Z\) fails to produce a valid acknowledgement, the sender-side node can attempt \(A \rightarrow C \rightarrow Z\) when the retry policy allows it. The acknowledgement still refers to the original packet identifier, so the sender client can update one message state instead of creating a separate delivery record for each route attempt.
+The same identifier is kept when the route changes. If \(A \rightarrow B \rightarrow Z\) fails, the next attempt may use \(A \rightarrow C \rightarrow Z\). A later acknowledgement still updates the original queue entry instead of creating a separate record for the repaired path.
 
 \section{Packet Size and Payload Budget}
 
-LoRa packet size must be managed carefully because every extra byte increases airtime. The protocol therefore keeps the visible header compact and avoids putting unnecessary user-level metadata into the node-visible portion of the packet. Most user-level information belongs inside the encrypted inner payload, where it is protected and only interpreted by the receiver client.
+Packet size has a direct effect on LoRa airtime. The design therefore keeps the visible header compact and places user information inside the encrypted payload. The remaining space determines how much text can be carried in one transmission.
 
 The usable plaintext payload budget can be estimated as:
 
@@ -67,7 +84,7 @@ The usable plaintext payload budget can be estimated as:
     \label{eq:payload_budget}
 \end{equation}
 
-where \(S_{\mathrm{plain}}\) is the approximate usable plaintext content size, \(S_{\mathrm{target}}\) is the practical packet-size target, \(S_{\mathrm{outer}}\) is the visible header size, and \(S_{\mathrm{crypto}}\) is the encryption-related overhead. Although the theoretical LoRa packet payload limit can be treated as 255 bytes for this design, the practical target is kept near 200 bytes to leave margin for headers, encryption overhead, firmware parsing, and future control fields. This estimate shows why the project focuses on short text and event messages rather than large files or media content.
+Here, the usable plaintext size \(S_{\mathrm{plain}}\) is what remains after the outer header and encryption overhead are removed from the practical packet target. Although the design considers an upper payload limit of 255 bytes, it uses a safer target of about 200 bytes. This leaves room for parsing differences and small control fields.
 
 \begin{table}[H]
     \centering
@@ -92,10 +109,10 @@ where \(S_{\mathrm{plain}}\) is the approximate usable plaintext content size, \
     \end{tabularx}
 \end{table}
 
-The packet budget also affects retry behavior. A larger packet consumes more airtime, so repeated delivery attempts are more expensive. The route repair and offline queue mechanisms should therefore work with bounded retry counts and expiry rules rather than repeatedly transmitting stale packets.
+The same budget also affects retries. Larger packets occupy the radio channel for longer, so stale messages should not be transmitted without limit. Retry counts and expiry rules keep that airtime under control.
 
 \section{Security and Replay Protection}
 
-The protocol uses two layers of protection. The first layer is end-to-end encryption of the inner payload by the client, which protects message content from relay nodes, temporary mailboxes, and unrelated clients. The second layer is packet validation using identifiers, counters or nonces, authentication tags, and duplicate caches. Since the outer header is not private, it should contain only routing and delivery metadata; plaintext message content, private keys, and long-term chat history remain on the client side.
+Protection begins at the sender client before the packet reaches a node. Encryption hides the inner payload, while the authentication tag allows the receiver to detect changes. The visible header carries only what the network needs for routing and delivery. Private keys, plaintext messages, and chat history stay on the client.
 
-Replay protection depends on freshness and identity. A receiver should reject a packet if its packet identifier has already been accepted, if the nonce or counter has already been used for the same sender context, or if the authentication tag fails. Relay nodes can also maintain a short duplicate cache based on the packet identifier, source node, and destination node so that repeated radio reception does not cause repeated forwarding.
+Before accepting a packet, the receiver checks its authentication tag, nonce or counter, and packet identifier. An invalid tag suggests modification. A reused nonce or an identifier that has already been accepted may indicate a replay. Relay nodes keep a short duplicate cache as well, which prevents the same radio packet from being forwarded repeatedly.

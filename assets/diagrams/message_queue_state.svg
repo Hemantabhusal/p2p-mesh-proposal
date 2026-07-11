@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="680" viewBox="40 0 1320 680">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#111111"/>
+    </marker>
+    <style>
+      .background { fill: #ffffff; }
+      .state { fill: #ffffff; stroke: #111111; stroke-width: 3; rx: 4; }
+      .terminal { fill: #f0f0f0; stroke: #111111; stroke-width: 3; rx: 4; }
+      .state-name { font-family: Arial, Helvetica, sans-serif; font-size: 31px; font-weight: 700; fill: #111111; }
+      .state-note { font-family: Arial, Helvetica, sans-serif; font-size: 23px; fill: #222222; }
+      .label { font-family: Arial, Helvetica, sans-serif; font-size: 22px; fill: #111111; }
+      .flow { fill: none; stroke: #111111; stroke-width: 3; marker-end: url(#arrow); }
+      .retry { fill: none; stroke: #111111; stroke-width: 3; stroke-dasharray: 11 8; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect class="background" width="1500" height="780"/>
+
+  <rect class="state" x="70" y="155" width="260" height="120"/>
+  <text class="state-name" x="200" y="203" text-anchor="middle">Pending</text>
+  <text class="state-note" x="200" y="243" text-anchor="middle">stored by client</text>
+
+  <rect class="state" x="450" y="155" width="260" height="120"/>
+  <text class="state-name" x="580" y="203" text-anchor="middle">Transmitted</text>
+  <text class="state-note" x="580" y="243" text-anchor="middle">submitted to node</text>
+
+  <rect class="state" x="835" y="155" width="310" height="120"/>
+  <text class="state-name" x="990" y="203" text-anchor="middle">Waiting for ACK</text>
+  <text class="state-note" x="990" y="243" text-anchor="middle">delivery timer active</text>
+
+  <rect class="terminal" x="1050" y="520" width="280" height="120"/>
+  <text class="state-name" x="1190" y="568" text-anchor="middle">Delivered</text>
+  <text class="state-note" x="1190" y="608" text-anchor="middle">valid ACK received</text>
+
+  <rect class="terminal" x="650" y="520" width="280" height="120"/>
+  <text class="state-name" x="790" y="568" text-anchor="middle">Expired</text>
+  <text class="state-note" x="790" y="608" text-anchor="middle">delivery attempt ends</text>
+
+  <path class="flow" d="M 330 215 L 450 215"/>
+  <text class="label" x="390" y="137" text-anchor="middle">route available / retry due</text>
+
+  <path class="flow" d="M 710 215 L 835 215"/>
+  <text class="label" x="772.5" y="137" text-anchor="middle">radio attempt sent</text>
+
+  <path class="flow" d="M 930 275 L 790 520"/>
+  <text class="label" x="790" y="390" text-anchor="middle">retry limit or</text>
+  <text class="label" x="790" y="418" text-anchor="middle">expiry reached</text>
+
+  <path class="flow" d="M 1050 275 L 1190 520"/>
+  <text class="label" x="1190" y="390" text-anchor="middle">valid ACK</text>
+
+  <path class="flow" d="M 200 275 C 200 445, 430 580, 650 580"/>
+  <text class="label" x="400" y="380" text-anchor="middle">expires before a route becomes available</text>
+
+  <path class="retry" d="M 990 155 L 990 62 L 200 62 L 200 155"/>
+  <text class="label" x="595" y="42" text-anchor="middle">timeout; retry budget remains</text>
+</svg>
