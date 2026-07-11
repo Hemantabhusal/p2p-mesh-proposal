@@ -15,24 +15,13 @@ This separation keeps the trust boundary clear. A LoRa node may act as a sender 
 
 Figure~\ref{fig:layered_system_architecture} shows the main responsibility split in the system. The user interface layer contains the client device and native client application. The local network edge provides Wi-Fi access and a local packet API for packet submission and retrieval. The node-side routing and mailbox logic validates packet metadata, selects direct or relay delivery, stores encrypted packets when immediate delivery is not possible, and records radio indicators. The physical transport layer uses the SX1262 LoRa transceiver and antenna for wireless packet exchange.
 
-The architecture is designed for a bounded four-node network rather than an unrestricted mesh. This keeps routing behavior explainable and measurable while still supporting the important cases required by the project: direct communication, one-hop relay communication, route repair, and offline queue delivery. Figure~\ref{fig:overall_system_topology} shows the same idea from a deployment point of view, where local clients connect to nearby nodes and LoRa links carry encrypted packets between nodes.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{assets/diagrams/overall_system_architecture_trimmed.png}
-    \caption{Overall topology of the proposed LoRa mesh communication system}
-    \label{fig:overall_system_topology}
-\end{figure}
-
-The two architecture figures serve different purposes. Figure~\ref{fig:layered_system_architecture} explains responsibility inside a node-assisted communication stack, while Figure~\ref{fig:overall_system_topology} shows how clients, local nodes, relay nodes, and receiver-side clients are arranged in the network. The remaining working-principle sections describe the same system through specific packet movement scenarios.
+The architecture is designed for a bounded four-node network rather than an unrestricted mesh. This keeps routing behavior explainable and measurable while supporting direct communication, one-hop relay communication, route repair, and offline queue delivery.
 
 \section{Working Principle of the System}
 
 The working principle of the system is based on exchanging compact encrypted packets between LoRa nodes. A sender client prepares the message and submits the resulting packet to its nearby node through the local Wi-Fi interface. The node then decides whether the destination can be reached directly or whether a relay path is required. The receiving node delivers the encrypted payload to the receiver client, where verification and decryption are performed locally.
 
-The node-to-node flow uses two main packet roles. A data packet carries the encrypted inner payload and the outer routing metadata needed by the nodes. A delivery acknowledgement confirms successful delivery and allows the sender side to update its message state. This acknowledgement is important because LoRa communication is slow compared to Wi-Fi, and unnecessary retransmission increases airtime and channel usage.
-
-The system gives priority to the simplest usable path. Direct delivery is attempted when the receiver node is reachable. If the direct path is not available, the sender node can use a known one-hop relay. In both cases, the node handles packet movement, while the client handles message meaning and user security.
+The node-to-node flow uses two main packet roles. A data packet carries the encrypted inner payload and the outer routing metadata needed by the nodes. A delivery acknowledgement confirms successful delivery and allows the sender side to update its message state. This acknowledgement is important because LoRa communication is slow compared to Wi-Fi, and unnecessary retransmission increases airtime and channel usage. The system gives priority to the simplest usable path. Direct delivery is attempted when the receiver node is reachable. If the direct path is not available, the sender node can use a known one-hop relay. In both cases, the node handles packet movement, while the client handles message meaning and user security.
 
 \subsection{Two-Node Direct Communication}
 
@@ -84,7 +73,16 @@ The repair decision depends on packet state rather than message content. A relay
     \label{eq:route_repair_time}
 \end{equation}
 
-where \(T_{detect}\) is the time required to detect the failed path, \(T_{select}\) is the alternate relay selection time, \(T_{retransmit}\) is the LoRa retransmission time through the new path, and \(T_{ack}\) is the acknowledgement return time. This value is useful during evaluation because it separates path failure detection from actual radio transmission delay.
+\noindent where:
+\begin{itemize}
+    \item \(T_{\mathrm{repair}}\) -- total time required to recover delivery through an alternate route
+    \item \(T_{detect}\) -- time required to detect failure of the selected path
+    \item \(T_{select}\) -- time required to select an alternate relay
+    \item \(T_{retransmit}\) -- LoRa retransmission time through the new path
+    \item \(T_{ack}\) -- time required for the delivery acknowledgement to return
+\end{itemize}
+
+This separation helps distinguish route-selection delay from the time spent on radio transmission and acknowledgement.
 
 \section{Client-Assisted Heltec Hub Architecture}
 
@@ -152,4 +150,11 @@ The storage cost of the queue can be estimated from the number of queued entries
     \label{eq:queue_storage}
 \end{equation}
 
-where \(M_{queue}\) is the required storage, \(N_{queued}\) is the number of queued packets, and \(S_{entry}\) is the average size of one stored entry. A fixed mailbox limit and message expiry rule prevent this storage from growing without control.
+\noindent where:
+\begin{itemize}
+    \item \(M_{queue}\) -- total storage required by the queue
+    \item \(N_{queued}\) -- number of packets currently stored in the queue
+    \item \(S_{entry}\) -- average serialized size of one entry, including metadata and ciphertext
+\end{itemize}
+
+A fixed mailbox limit and message expiry rule prevent this storage from growing without control.
