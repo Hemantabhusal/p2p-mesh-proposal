@@ -4,7 +4,7 @@ System requirements define the functions, quality constraints, and resources nee
 
 \section{Functional Requirements}
 
-Functional requirements describe the services expected from the system from both the user side and the node side. In this project, the client handles peer identity, secure message preparation, local message state, and packet exchange with the nearby node, while the node handles LoRa delivery, forwarding, temporary storage, and delivery status support. The main functional requirements are summarized in Table~\ref{tab:functional_requirements}.
+Functional requirements describe the services expected from the system from both the user side and the node side. The desktop client handles peer identity, contact exchange, secure message preparation, and local conversation history. The node handles LoRa delivery, forwarding, temporary storage, and delivery status. The main requirements are summarized in Table~\ref{tab:functional_requirements}.
 
 \begin{table}[H]
     \centering
@@ -16,15 +16,19 @@ Functional requirements describe the services expected from the system from both
         \hline
         \textbf{Requirement ID} & \textbf{Requirement} & \textbf{Description} \\
         \hline
-        FR-01 & Direct encrypted messaging & The system supports encrypted message exchange between two clients through their associated LoRa nodes. \\
+        FR-01 & Peer contact exchange & A client generates a QR contact card containing its public identity and imports another user's card from an image without exposing either private key. \\
         \hline
-        FR-02 & One-hop relay forwarding & A relay node forwards ciphertext when direct delivery is unavailable, without accessing the plaintext message. \\
+        FR-02 & Local conversation history & The desktop client stores contact names, message history, and delivery state in its local SQLite database. \\
         \hline
-        FR-03 & Route repair & The system attempts an alternate one-hop route when the selected delivery path fails. \\
+        FR-03 & Direct encrypted messaging & Two clients exchange authenticated encrypted messages through their associated LoRa nodes. \\
         \hline
-        FR-04 & Offline queue & Undelivered messages are preserved until a suitable delivery path or recipient mailbox becomes available. \\
+        FR-04 & One-hop relay forwarding & A selected relay forwards ciphertext without accessing the plaintext message. \\
         \hline
-        FR-05 & Authenticated acknowledgement & The receiver returns an authenticated acknowledgement so that the sender can update message status. \\
+        FR-05 & Route repair & The system selects another valid one-hop path when the current delivery path fails. \\
+        \hline
+        FR-06 & Offline queue & The sender node stores encrypted packets and retries them until delivery succeeds or they expire; the destination node stores ciphertext while its client is offline. \\
+        \hline
+        FR-07 & Authenticated acknowledgement & The receiver returns an authenticated delivery result so that the sender can update message status. \\
         \hline
     \end{tabularx}
 \end{table}
@@ -43,11 +47,11 @@ Non-functional requirements describe the quality constraints under which the sys
         \hline
         \textbf{Category} & \textbf{Requirement} & \textbf{Design Response} \\
         \hline
-        Security & Relay nodes must not read plaintext messages. & Client-side end-to-end encryption keeps plaintext and private keys outside the node. \\
+        Security & Relay nodes must not read or modify message content undetected. & Authenticated HPKE keeps plaintext and private keys on the endpoint clients. \\
         \hline
         Reliability & The system should recover from one failed delivery path. & Route repair uses an alternate one-hop path when available. \\
         \hline
-        Efficiency & LoRa packet size and airtime should remain low. & Compact packet headers and bounded forwarding reduce unnecessary transmission overhead. \\
+        Efficiency & LoRa packet size and airtime should remain controlled. & A 44-byte header, 220-byte packet limit, and bounded forwarding constrain transmission overhead. \\
         \hline
         Maintainability & Client and firmware responsibilities should remain separated. & The client handles identity, encryption, and local state, while node firmware handles radio and forwarding behavior. \\
         \hline
@@ -85,13 +89,15 @@ The LoRa nodes will operate within the 865--868~MHz band allocated by the Nepal 
 Software requirements describe the tools, libraries, and runtime support needed to build the firmware, client application, and evaluation logs. The required software components are:
 
 \begin{itemize}
-    \item \textbf{Firmware toolchain:} Arduino framework, ESP-IDF, PlatformIO, or an equivalent ESP32-S3 development environment with firmware flashing and serial monitoring support.
+    \item \textbf{Firmware toolchain:} PlatformIO with the Arduino framework for building, flashing, and monitoring the ESP32-S3 firmware.
 
-    \item \textbf{LoRa radio library:} An SX1262-compatible library for radio configuration, packet transmission, packet reception, and RSSI/SNR reading.
+    \item \textbf{LoRa radio library:} RadioLib for SX1262 configuration, packet transmission, packet reception, and RSSI/SNR measurement.
 
-    \item \textbf{Embedded storage support:} LittleFS or an equivalent flash-backed storage system for temporary packet storage on the node.
+    \item \textbf{Embedded storage support:} LittleFS for the node's bounded delivery queue, mailbox records, and restart recovery data.
 
-    \item \textbf{Client development toolchain:} Go toolchain for developing and building the native client application.
+    \item \textbf{Desktop client:} Go with the Fyne toolkit for the graphical conversation interface and contact actions.
 
-    \item \textbf{Cryptographic library support:} Library support for the selected E2EE primitives, message authentication, and replay protection.
+    \item \textbf{Local client storage:} SQLite for contact aliases, chat history, message identifiers, and visible delivery state.
+
+    \item \textbf{Security and contact libraries:} Authenticated HPKE support for X25519, HKDF-SHA-256, and ChaCha20-Poly1305, together with QR image generation and import support.
 \end{itemize}

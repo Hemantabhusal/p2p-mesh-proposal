@@ -79,7 +79,7 @@
      x="200"
      y="243"
      text-anchor="middle"
-     id="text3">stored by client</text>
+     id="text3">stored by sender node</text>
   <rect
      class="state"
      x="450"
@@ -98,7 +98,7 @@
      x="580"
      y="243"
      text-anchor="middle"
-     id="text5">submitted to node</text>
+     id="text5">route attempt started</text>
   <rect
      class="state"
      x="835"

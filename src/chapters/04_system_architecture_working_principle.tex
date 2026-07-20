@@ -2,7 +2,7 @@
 
 \section{Overall System Architecture}
 
-The proposed system follows a client-assisted LoRa hub architecture in which user-level logic and radio-level logic are intentionally separated. A user interacts with a native client application running on a laptop or desktop client, while a nearby LoRa node provides local access and node-to-node communication. The client prepares messages, applies cryptographic operations, maintains local history, and keeps long-term queue state. The node receives prepared packets from the client, checks the outer routing information, manages temporary encrypted storage, and transmits packets through the LoRa radio.
+The proposed system follows a client-assisted LoRa hub architecture in which user-level logic and radio-level logic are intentionally separated. A user interacts with a native graphical client on a laptop or desktop, while a nearby LoRa node provides local access and node-to-node communication. The client manages contacts, prepares protected messages, and maintains local chat history. The node accepts the encrypted packet, stores it in a bounded delivery queue, checks the outer routing information, and manages transmission through the LoRa radio.
 
 This separation keeps the trust boundary clear. A LoRa node may act as a sender hub, relay, receiver hub, or temporary mailbox, so it should not be treated as a place for plaintext user messages or private keys. The node only needs the outer packet metadata required for forwarding, acknowledgement handling, duplicate filtering, and radio measurement. The encrypted inner payload remains meaningful only to the sender and receiver clients.
 
@@ -21,13 +21,13 @@ The architecture is designed for a bounded four-node network rather than an unre
 
 The working principle of the system is based on exchanging compact encrypted packets between LoRa nodes. A sender client prepares the message and submits the resulting packet to its nearby node through the local Wi-Fi interface. The node then decides whether the destination can be reached directly or whether a relay path is required. The receiving node delivers the encrypted payload to the receiver client, where verification and decryption are performed locally.
 
-The node-to-node flow uses two main packet roles. A data packet carries the encrypted inner payload and the outer routing metadata needed by the nodes. A delivery acknowledgement confirms successful delivery and allows the sender side to update its message state. This acknowledgement is important because LoRa communication is slow compared to Wi-Fi, and unnecessary retransmission increases airtime and channel usage. The system gives priority to the simplest usable path. Direct delivery is attempted when the receiver node is reachable. If the direct path is not available, the sender node can use a known one-hop relay. In both cases, the node handles packet movement, while the client handles message meaning and user security.
+Application delivery uses two main packet roles. A data packet carries the protected message and visible routing metadata, while a delivery acknowledgement confirms endpoint acceptance. Smaller control packets support neighbour observation, route discovery, hop confirmation, and custody transfer. The sender node compares the direct link with complete one-relay paths using recent transmission and acknowledgement observations. It then uses the lowest-cost fresh path rather than assigning a permanent primary relay.
 
 \subsection{Two-Node Direct Communication}
 
 Two-node direct communication is the simplest working case of the system. It applies when the sender node and receiver node are within each other's LoRa coverage area. In Figure~\ref{fig:direct_two_node}, node A represents the sender-side node and node Z represents the receiver-side node. The overlapping coverage region indicates that both nodes can communicate without using a relay.
 
-In this case, the sender client encrypts and signs the message before giving it to node A. Node A transmits the data packet directly over LoRa to node Z. Node Z checks the outer packet information, accepts the packet if it is valid, and makes the encrypted payload available to the receiver client. The receiver client then verifies and decrypts the message locally.
+In this case, the sender client authenticates and encrypts the message before giving it to node A. Node A transmits the data packet directly over LoRa to node Z. Node Z checks the outer packet information, accepts the packet if it is valid, and makes the encrypted payload available to the receiver client. The receiver client then verifies and decrypts the message locally.
 
 \begin{figure}[H]
     \centering
@@ -36,13 +36,13 @@ In this case, the sender client encrypts and signs the message before giving it 
     \label{fig:direct_two_node}
 \end{figure}
 
-The acknowledgement follows the reverse direction after the receiver side confirms delivery. The sender node uses it to update the packet state and inform the sender client. Direct communication is preferred because it uses the fewest LoRa transmissions, produces lower delay, and avoids relay overhead.
+The acknowledgement follows the reverse direction after the receiver side confirms delivery. The sender node uses it to update both packet state and the direct-link observation. A healthy direct path normally has the lowest cost because it needs one radio transmission. A relay may still be selected when the direct link has become unreliable enough that repeated attempts would cost more than two dependable links.
 
 \subsection{Three-Node One-Hop Relay Communication}
 
-Three-node one-hop relay communication is used when the sender and receiver are not directly reachable, but an intermediate node can communicate with both sides. In Figure~\ref{fig:one_hop_relay}, node A represents the sender-side node, node Z represents the receiver-side node, and node B acts as the relay. The relay extends the communication path without requiring every node to be within direct range of every other node.
+Three-node one-hop relay communication is used when an intermediate path has a lower valid route cost than the direct path. This commonly occurs when the sender and receiver are outside reliable direct range. In Figure~\ref{fig:one_hop_relay}, node A represents the sender-side node, node Z represents the receiver-side node, and node B acts as the discovered relay.
 
-The sender node forwards the data packet to the relay node after determining that direct delivery is not available. The relay node reads only the outer routing fields, such as destination, packet type, packet identifier, and hop information. It does not decrypt the inner payload. Its job is to reject invalid or duplicate packets and forward valid ciphertext toward the receiver node.
+The sender node forwards the data packet through node B after comparing the available route costs. The relay reads only the outer routing fields, rejects invalid or duplicate packets, and forwards valid ciphertext toward node Z. It does not decrypt the inner payload.
 
 \begin{figure}[H]
     \centering
@@ -55,7 +55,7 @@ After node Z receives the packet, the receiver client verifies and decrypts the 
 
 \subsection{Four-Node Route Repair Scenario}
 
-Four-node route repair is used when the currently selected path fails but another bounded one-hop path is still available. In this scenario, node A is the sender-side node, node Z is the receiver-side node, and two intermediate nodes provide possible relay paths. The system first attempts the selected route, such as A--B--Z. If node A does not receive a valid acknowledgement within the retry window, the route is treated as failed for that packet and the next candidate relay is selected from the local route table.
+Four-node route repair is used when the currently selected path fails but another bounded one-hop path remains available. Node A is the sender, node Z is the destination, and nodes B and C are discovered relay candidates. Their roles are not fixed. If A--B--Z currently has the lower ETX, node B is selected. When that path becomes stale or exceeds its retry limit, node A removes it from the valid set and scores the remaining candidates again.
 
 \begin{figure}[H]
     \centering
@@ -64,9 +64,16 @@ Four-node route repair is used when the currently selected path fails but anothe
     \label{fig:route_repair_concept}
 \end{figure}
 
-Figure~\ref{fig:route_repair_concept} shows the important idea behind the repair process: route recovery is not unrestricted flooding. The sender node does not broadcast the same packet blindly to every nearby node. It chooses an alternate candidate that is already known to provide a one-hop path toward the receiver. This keeps the behavior predictable and reduces unnecessary LoRa airtime.
+Figure~\ref{fig:route_repair_concept} shows that recovery does not flood the data packet through every neighbour. Route requests collect bounded candidate information, and the data packet is sent only through the selected next hop. For relay (R), the path cost is:
 
-The repair decision depends on packet state rather than message content. A relay candidate is usable only if it has not already handled the same packet, the retry limit has not been exceeded, and the packet time-to-live still allows forwarding. The recovery time can be expressed as:
+\begin{equation}
+    C(A,R,Z) = ETX_{A,R} + ETX_{R,Z}
+    \label{eq:relay_path_etx}
+\end{equation}
+
+The direct cost, \(ETX_{A,Z}\), is evaluated in the same selection. The lowest-cost fresh path is chosen, while a switching margin prevents small measurement changes from repeatedly moving traffic between B and C.
+
+The repair decision depends on link and packet state rather than message content. A relay candidate is usable only when both required link observations are fresh, the packet has not expired, and its time-to-live still allows forwarding. The recovery time can be expressed as:
 
 \begin{equation}
     T_{repair} = T_{detect} + T_{select} + T_{retransmit} + T_{ack}
@@ -86,62 +93,62 @@ This separation helps distinguish route-selection delay from the time spent on r
 
 \section{Client-Assisted Heltec Hub Architecture}
 
-The client and the node divide the work according to what each device can handle well. The laptop client manages the user's identity and message content. It protects private keys, encrypts and decrypts messages, keeps the chat history, and decides when a queued message should be retried. The node provides local Wi-Fi access and moves prepared packets onto the LoRa network.
+The client and the node divide the work according to what each device can handle well. The Go desktop client uses a Fyne graphical interface for conversations and contact actions. Each profile stores its X25519 private identity locally, imports public contact cards from QR images, and keeps contact names and chat history in SQLite. After accepting a protected packet, the sender-side node becomes responsible for LoRa delivery. It stores the packet, selects a route, schedules retries, and reports delivery state when the client is connected.
 
-The node does not need to understand the conversation. It checks the visible packet header, selects a route, filters duplicates, and may hold ciphertext for a short time. It also records radio measurements such as RSSI and SNR. Keeping these duties separate makes the firmware easier to manage and prevents a node reset or relay operation from exposing the user's plaintext history.
+The node does not need to understand the conversation. It checks the visible packet header, filters duplicates, stores only ciphertext, and records radio measurements such as RSSI and SNR. Because delivery state is stored on the node, retry processing can continue after the sender closes the client application. A relay node can also forward packets while no user is connected to it, provided that it is powered and configured as part of the same network.
 
 \section{Security Boundary and Trust Model}
 
-The security boundary begins and ends at the client applications. The sender client protects the private key and prepares authenticated ciphertext. The receiver client verifies that ciphertext before decrypting it. Nodes are expected to transport and temporarily store packets, but they are not trusted with message content or long-term user secrets.
+The security boundary begins and ends at the client applications. The sender client protects the private key and prepares authenticated ciphertext. The receiver client verifies that ciphertext before decrypting it. Nodes may retain encrypted packets for delivery and mailbox operation, but they are not trusted with message content or long-term user secrets.
 
-The outer packet header remains visible because nodes need it to route packets and reject duplicates. The message itself is protected before it reaches the sender-side node. The authenticated-encryption operation can be represented as:
+The outer packet header remains visible because nodes need it to route packets and reject duplicates. The message itself is protected before it reaches the sender-side node. Authenticated HPKE can be represented as:
 
 \begin{equation}
-    (C, \mathrm{tag}) =
-    \operatorname{AEAD\mbox{-}Encrypt}(K_{\mathrm{session}}, \mathrm{nonce}, P, AD)
-    \label{eq:aead_payload}
+    (\mathrm{enc}, C) =
+    \operatorname{HPKE\mbox{-}Seal}(sk_S, pk_R, P, AD)
+    \label{eq:hpke_payload}
 \end{equation}
 
-Here, \(P\) is the plaintext message and \(C\) is the resulting ciphertext. The session key \(K_{\mathrm{session}}\) protects the message, while the nonce prevents unsafe reuse of the same encryption state. The associated data \(AD\) can include visible routing fields. These fields are not hidden, but the authentication tag allows the receiver to detect if they were changed.
+Here, \(sk_S\) is the sender's X25519 private identity, \(pk_R\) is the recipient's public key, \(P\) is the message, and \(C\) contains the ciphertext and authentication tag. The value \(\mathrm{enc}\) is a fresh encapsulated public key carried with the packet. The HPKE context derives the encryption key and nonce. Associated data authenticates the protocol version, packet type, endpoint nodes, message identifier, user hashes, and payload length. Next hop, time-to-live, and relay flags remain outside this boundary because forwarding nodes must update them.
 
-Encryption does not hide every part of the communication. A relay may still observe when a packet was sent, how large it is, and which node addresses are used for routing. It may also drop or delay a packet. However, it should not be able to read the message or alter it without detection. Packet identifiers, fresh nonce values, and duplicate checks help the receiver reject old or repeated packets.
+Encryption does not hide every part of the communication. A relay may still observe when a packet was sent, how large it is, and which node addresses are used for routing. It may also drop or delay a packet. However, it should not be able to read the message or alter protected content without detection. Fresh HPKE encapsulation protects each message, while packet identifiers and duplicate records allow repeated packets to be rejected.
 
 \section{Offline Queue and Mailbox Design}
 
-Offline delivery uses two stores with different purposes. The client-side queue keeps messages that have not yet been acknowledged and remains the main record of their delivery state. The node-side mailbox is temporary. It may hold ciphertext until the receiver pulls it or until an acknowledgement can be forwarded, but it does not replace the client's message history.
+Offline delivery uses two node-side stores with different purposes. The sender-side delivery queue holds an encrypted packet after the client submits it and continues retrying even if that client disconnects. The destination mailbox holds the ciphertext when the packet has reached its destination node but the receiving client is offline. The client keeps its own chat history and visible delivery status, but it does not need to remain active for radio retries.
 
 \begin{algorithm}[H]
-    \caption{Client-side queue scheduler for offline delivery}
+    \caption{Node-side queue scheduler for offline delivery}
     \label{alg:offline_queue_delivery}
     \begin{algorithmic}[1]
-        \State Select the oldest client-queued packet whose retry limit and expiry time are still valid.
-        \If{a direct route to the destination node is available}
-            \State Submit the packet to the local node for direct transmission and mark it as \texttt{waiting\_ack}.
-        \ElsIf{a valid one-hop relay route is available}
-            \State Submit the packet to the local node with the selected relay and mark it as \texttt{waiting\_ack}.
+        \State Select the oldest node-queued packet whose retry limit and expiry time are still valid.
+        \State Score all fresh direct and one-relay candidates using path ETX.
+        \If{a valid route is selected}
+            \State Transmit through its next hop and mark the packet as \texttt{waiting\_ack}.
         \Else
-            \State Keep the packet in the client queue until the next scheduling interval.
+            \State Keep the packet in the node queue until the next scheduling interval.
+            \State \textbf{return}
         \EndIf
         \If{a valid \texttt{DELIVERY\_ACK} is received}
-            \State Mark the packet as delivered and remove it from the active retry queue.
-        \Else
+            \State Mark the packet as delivered, remove it from the active queue, and notify the client when connected.
+        \ElsIf{the acknowledgement timer expires}
             \State Increase the retry counter and keep the packet pending until expiry or retry limit.
         \EndIf
     \end{algorithmic}
 \end{algorithm}
 
-Algorithm~\ref{alg:offline_queue_delivery} describes one queue-processing cycle. The client submits a packet only when a direct or relay path is available. After transmission, the queue entry follows one of the outcomes shown in Figure~\ref{fig:message_queue_state}.
+Algorithm~\ref{alg:offline_queue_delivery} describes one queue-processing cycle after the client has submitted an encrypted packet. The node checks for a direct or one-hop relay route and controls subsequent retry attempts. The queue entry then follows one of the outcomes shown in Figure~\ref{fig:message_queue_state}.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/message_queue_state.png}
-    \caption{State transitions of a client-queued message}
+    \caption{State transitions of a node-queued encrypted packet}
     \label{fig:message_queue_state}
 \end{figure}
 
-A new queue entry begins as pending. When a route becomes available, the client submits it to the node and waits for an acknowledgement. A valid acknowledgement completes delivery. If the attempt times out, the message returns to the pending state while retry time remains. It becomes expired only when its retry limit or lifetime has ended.
+A new queue entry begins as pending after the sender node has safely stored the encrypted packet. When a route becomes available, the node transmits it and waits for a delivery acknowledgement. If the attempt times out, the packet returns to the pending state while retry time remains. It becomes expired only when its retry limit or lifetime has ended.
 
-Each queue entry stores the packet identifier, destination, encrypted payload, retry count, expiry time, and current state. These values are enough to match acknowledgements and avoid duplicate delivery. The client keeps the long-term record, while the node mailbox holds only the temporary transport copy.
+Each queue entry stores the packet identifier, destination, encrypted payload, retry count, next retry time, expiry time, and current state. These values are enough to resume delivery after a node restart, match acknowledgements, and avoid duplicate forwarding. If the receiving client is offline, the destination node places the packet in its mailbox and retains it until client retrieval, acknowledgement, or expiry. Plaintext history remains on the client.
 
 The storage cost of the queue can be estimated from the number of queued entries and the average serialized entry size:
 

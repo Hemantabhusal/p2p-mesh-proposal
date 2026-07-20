@@ -4,7 +4,7 @@
 
 The evaluation is planned around a bounded four-node LoRa network consisting of source node \(A\), relay candidates \(B\) and \(C\), and destination node \(Z\). The same message format and acknowledgement logic described in the protocol chapter will be used across all tests so that direct delivery, relay delivery, route repair, and offline queue behavior can be compared under a common measurement method.
 
-Each test message is assigned a unique packet identifier before transmission. The sender-side client records the send timestamp, selected route, packet size, retry count, and final delivery state. The receiver side records successful receipt, acknowledgement generation, duplicate rejection, and observed radio indicators such as RSSI and SNR where available. The evaluation does not assume internet access or centralized infrastructure; all delivery decisions are made through local client state and LoRa node behavior.
+Each test message is assigned a unique packet identifier before transmission. The sender-side node records the submission time, selected route, path ETX, packet size, retry count, and final delivery state. The receiver side records successful receipt, acknowledgement generation, duplicate rejection, and observed radio indicators such as RSSI and SNR where available. The evaluation does not assume internet access or centralized infrastructure; after packet submission, routing and retry decisions are made by the LoRa nodes.
 
 \section{Evaluation Metrics}
 
@@ -49,7 +49,7 @@ where \(N_{\mathrm{sent}}\) is the total number of generated data packets and \(
     \label{eq:pdr_scenario}
 \end{equation}
 
-Here, \(s\) represents a specific scenario. A direct path is expected to produce the highest \(PDR_s\), while relay and route repair cases may have lower delivery ratio because they depend on additional forwarding and retry decisions.
+Here, \(s\) represents a specific scenario. A strong direct path is expected to produce the highest \(PDR_s\). When that link is weak, ETX selection may choose a more reliable relay path despite the additional hop.
 
 \subsection{End-to-End Latency}
 
@@ -67,7 +67,7 @@ where \(t_{\mathrm{send},i}\) is the timestamp at which message \(i\) is submitt
     \label{eq:average_latency}
 \end{equation}
 
-Direct delivery should have the lowest average latency. One-hop relay delivery is expected to increase latency because the packet must be received and retransmitted by an intermediate node. Offline queue delivery may have much higher latency because waiting time is part of the measured end-to-end delay.
+Direct delivery should have the lowest average latency under similar link quality. A one-hop path adds another transmission, but it may still complete sooner than a weak direct path that requires repeated attempts. Offline queue delivery may have much higher latency because waiting time is part of the measured end-to-end delay.
 
 \subsection{Protocol Overhead Ratio}
 
@@ -91,7 +91,7 @@ This metric helps verify whether the practical packet target selected in the pro
 
 \subsection{System Recovery Time}
 
-System Recovery Time measures how quickly the system can complete delivery after the selected route fails and an alternate one-hop route is available. This metric is evaluated mainly in the four-node route repair scenario where \(A\) first attempts delivery through \(B\), then retries through \(C\) when the first path does not produce a valid acknowledgement.
+System Recovery Time measures how quickly the system can complete delivery after the selected route fails and another one-hop candidate is available. In the four-node scenario, B or C may be selected first according to current ETX. When that path fails, the stale candidate is removed and the remaining path is evaluated again.
 
 \begin{equation}
     T_{\mathrm{recovery}} = t_{\mathrm{ack,repaired}} - t_{\mathrm{fail}}
@@ -100,7 +100,7 @@ System Recovery Time measures how quickly the system can complete delivery after
 
 where \(t_{\mathrm{fail}}\) is the time at which the sender side detects failure of the selected route and \(t_{\mathrm{ack,repaired}}\) is the time at which acknowledgement is received through the repaired route. Retry count should still be recorded because repeated attempts increase airtime and delay, even when the final delivery succeeds.
 
-The expected behavior is not zero-delay recovery, but bounded recovery. The system should avoid uncontrolled flooding and instead use a limited alternate route attempt when the route table or recent link state indicates a valid one-hop relay.
+The expected behavior is not zero-delay recovery, but bounded recovery. The system should avoid uncontrolled flooding and transmit through the lowest-cost fresh candidate found in its cache or through bounded route discovery.
 
 \subsection{Effective Data Rate and Delivered Goodput}
 
@@ -123,9 +123,9 @@ The expected data rate is low compared with Wi-Fi or cellular links, but it shou
 
 \section{Expected Outcome}
 
-The expected outcome is a demonstrable offline-first LoRa communication system that shows secure direct delivery, ciphertext-only relay forwarding, alternate-path recovery, and delayed delivery using an offline queue. The sender client should keep clear message states such as pending, transmitted, acknowledged, failed, or queued, while the LoRa nodes should forward packets using only visible routing metadata.
+The expected outcome is a demonstrable offline-first LoRa communication system that shows secure direct delivery, ciphertext-only relay forwarding, alternate-path recovery, and delayed delivery using a node-side offline queue. The desktop client should present clear states such as waiting for node, queued on node, sent, delivered, failed, and expired. The LoRa nodes should store and forward ciphertext using only visible routing metadata, allowing retries to continue while the sender client is disconnected.
 
-The direct path is expected to provide the best latency and simplest acknowledgement behavior. The one-hop relay path is expected to increase latency but extend communication beyond direct range. The route repair scenario is expected to recover delivery when one relay path fails and another one-hop path is available. The offline queue scenario is expected to preserve undelivered encrypted messages until the receiver side becomes reachable again.
+A healthy direct path is expected to provide the best latency and simplest acknowledgement behavior. Dynamic ETX selection should instead use a relay when the direct link becomes unreliable or unavailable. The route repair scenario should recover delivery when the selected relay fails and another measured one-hop path remains valid. The offline queue scenario should preserve an undelivered encrypted packet at the sender node until a route becomes available. If the receiving client is offline, the destination node should retain the packet in its mailbox until that client reconnects.
 
 The expected outcome is therefore not defined by a single numeric value. It is defined by measurable behavior across the evaluation matrix: high \(PDR\) in reachable conditions, bounded \(T_{\mathrm{recovery}}\) during route repair, controlled protocol overhead, and consistent acknowledgement-based message state updates.
 

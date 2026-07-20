@@ -18,11 +18,11 @@ The design follows four main requirements:
 
 \section{Packet Types}
 
-The proposed system uses two primary packet types. One carries encrypted content toward the destination, while the other confirms that the receiver accepted it. Their roles are summarized in Table~\ref{tab:packet_types}.
+The protocol defines eight packet types. Data and delivery acknowledgements serve the user message flow, while the remaining control packets support bounded discovery, forwarding, custody, and failure reporting. Their roles are summarized in Table~\ref{tab:packet_types}.
 
 \begin{table}[H]
     \centering
-    \caption{Primary packet types used by the protocol}
+    \caption{Packet types defined by the protocol}
     \label{tab:packet_types}
     \small
     \renewcommand{\arraystretch}{1.2}
@@ -30,46 +30,51 @@ The proposed system uses two primary packet types. One carries encrypted content
         \hline
         \textbf{Packet Type} & \textbf{Creation and Handling} & \textbf{Purpose} \\
         \hline
-        \texttt{DATA} & Sender client seals the inner payload; sender-side node builds and transmits the LoRa envelope. & Carries the encrypted inner payload and visible routing metadata required for direct delivery, relay forwarding, route repair, or mailbox storage. \\
+        \texttt{DATA} & The sender client seals the message; nodes route the resulting packet. & Carries authenticated ciphertext for direct, relay, or queued delivery. \\
         \hline
-        \texttt{DELIVERY\_ACK} & Receiver client authenticates the delivery result; nodes transport or forward the acknowledgement. & Confirms that the receiver side accepted the packet and allows the sender client to mark the corresponding message as delivered. \\
+        \texttt{HELLO} & A node periodically announces its presence. & Maintains neighbour freshness and supports initial link observation. \\
+        \hline
+        \texttt{ROUTE\_REQ} & A source sends a bounded request when no fresh route is available. & Asks eligible neighbours for a direct observation of the destination. \\
+        \hline
+        \texttt{ROUTE\_REPLY} & An eligible node returns recent route information. & Supplies a direct or one-relay candidate for ETX scoring. \\
+        \hline
+        \texttt{HOP\_ACK} & A receiving node confirms one radio hop. & Updates link observations and retry state. \\
+        \hline
+        \texttt{DELIVERY\_ACK} & The receiver client authenticates final acceptance; nodes transport the result. & Allows the sender client to mark the message as delivered. \\
+        \hline
+        \texttt{NACK} & A node reports a packet or delivery failure. & Communicates a rejection that cannot be represented by a timeout alone. \\
+        \hline
+        \texttt{CUSTODY\_ACK} & A node confirms that a packet was stored persistently. & Transfers retry responsibility from the connected client to the node. \\
         \hline
     \end{tabularx}
 \end{table}
 
-Keeping this set small reduces control traffic and makes packet handling easier to test. Neighbor discovery and route advertisement packets are outside the current design. Routes are selected from local entries, recent link observations, and acknowledgement results.
+All packet types share the same outer header. This keeps parsing consistent across direct delivery, relay forwarding, route repair, and offline storage.
 
 \section{Outer Packet Header}
 
-The outer header acts as the packet's address label. LoRa nodes can read it to identify the destination, select the next hop, and decide whether the packet is still valid. It contains no plaintext message content.
+The outer header acts as the packet's address label. The protocol uses network byte order and a fixed 44-byte header. LoRa nodes can read it to identify the destination, select the next hop, and decide whether the packet is still valid. It contains no plaintext message content.
 
-The header first identifies the protocol version and packet type. It then names the source, destination, and next hop. The remaining fields carry the packet identifier, time-to-live value, flags, and payload length.
+The first four bytes hold the protocol version, packet type, flags, and time-to-live. The source, destination, and next-hop node identifiers use two bytes each. They are followed by a 16-byte message identifier, an 8-byte sender hash, an 8-byte recipient hash, and a 2-byte payload length.
 
 The packet identifier links the queue, duplicate cache, and acknowledgement to the same message. The time-to-live value limits how far a packet can be forwarded. Together, these fields let a relay make a forwarding decision without seeing the conversation.
 
 \section{Encrypted Inner Payload}
 
-The encrypted inner payload holds the information meant for the receiving user. This may include the message, its timestamp, the sender's client identity, and sequence information. A relay or mailbox can carry this ciphertext, but it cannot interpret it.
+The protected payload follows the 44-byte header. It begins with a 32-byte HPKE encapsulated X25519 key. The remaining bytes contain the encrypted message and its 16-byte Poly1305 authentication tag. The HPKE context derives the nonce, so no nonce or counter is transmitted as a separate field. A relay or mailbox can store this payload but cannot interpret it.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/conceptual_packet_anatomy.png}
-    \caption{Conceptual packet anatomy showing visible and protected fields}
+    \caption{Packet anatomy showing visible and endpoint-protected fields}
     \label{fig:conceptual_packet_anatomy}
 \end{figure}
 
-The sender client prepares the encryption metadata, ciphertext, and authentication tag shown in Figure~\ref{fig:conceptual_packet_anatomy}. The receiver client checks the tag before decrypting the message. If the ciphertext or authenticated routing information was changed, verification fails and the packet is rejected.
-
-\begin{equation}
-    (C, T) = \operatorname{AEAD\mbox{-}Encrypt}(K_{\mathrm{session}}, N, P, AD)
-    \label{eq:chapter5_aead_encrypt}
-\end{equation}
-
-In Equation~\ref{eq:chapter5_aead_encrypt}, \(P\) is the plaintext and \(C\) is the ciphertext. The session key \(K_{\mathrm{session}}\) and nonce \(N\) are used during encryption, while \(T\) carries the authentication result. The associated data \(AD\) represents visible fields that must remain unchanged even though they are not encrypted.
+The sender client creates the encapsulated key, ciphertext, and authentication tag shown in Figure~\ref{fig:conceptual_packet_anatomy}. The receiver opens the payload using its private identity and the sender's public contact key. Verification also covers the immutable header values supplied as associated data. A changed endpoint, message identifier, declared payload length, or ciphertext therefore causes decryption to fail.
 
 \section{Acknowledgement Packets}
 
-An acknowledgement tells the sender that the receiver accepted a particular message. It returns the original packet identifier but does not repeat the message body. This distinction matters because a successful radio transmission does not by itself prove delivery. The sender marks the message as delivered only after a valid acknowledgement returns.
+Acknowledgements represent different levels of completion. A hop acknowledgement confirms one radio transfer, while a custody acknowledgement confirms that the next node stored the packet and accepted retry responsibility. Neither proves that the receiving user obtained the message. The sender marks a message as delivered only after the authenticated delivery acknowledgement returns from the receiver client.
 
 The same identifier is kept when the route changes. If \(A \rightarrow B \rightarrow Z\) fails, the next attempt may use \(A \rightarrow C \rightarrow Z\). A later acknowledgement still updates the original queue entry instead of creating a separate record for the repaired path.
 
@@ -84,27 +89,29 @@ The usable plaintext payload budget can be estimated as:
     \label{eq:payload_budget}
 \end{equation}
 
-Here, the usable plaintext size \(S_{\mathrm{plain}}\) is what remains after the outer header and encryption overhead are removed from the practical packet target. Although the design considers an upper payload limit of 255 bytes, it uses a safer target of about 200 bytes. This leaves room for parsing differences and small control fields.
+Here, the usable plaintext size \(S_{\mathrm{plain}}\) is what remains after the outer header and encryption overhead are removed from the practical packet limit. The radio packet format can represent up to 255 payload bytes, but the proposed protocol uses a 220-byte limit. This avoids operating at the maximum frame size and keeps the protocol within a controlled airtime and buffer budget.
 
 \begin{table}[H]
     \centering
-    \caption{Expected packet budget for the proposed protocol}
+    \caption{Packet budget for the proposed protocol}
     \label{tab:packet_budget}
     \small
     \renewcommand{\arraystretch}{1.2}
     \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}X|}
         \hline
-        \textbf{Budget Item} & \textbf{Expected Size} & \textbf{Purpose} \\
+        \textbf{Budget Item} & \textbf{Size} & \textbf{Purpose} \\
         \hline
-        Maximum packet payload considered & 255 bytes & Upper packet-size boundary considered during protocol planning. \\
+        Radio packet boundary & 255 bytes & Maximum payload length represented by the LoRa packet format. \\
         \hline
-        Practical safe packet target & 200 bytes & Leaves margin for implementation differences, parsing safety, and future small control fields. \\
+        Practical protocol limit & 220 bytes & Maximum serialized size accepted by the packet codec. \\
         \hline
-        Outer envelope & Approximately 40 to 50 bytes & Carries visible routing and delivery metadata such as packet type, identifiers, node addresses, flags, and length. \\
+        Outer header & 44 bytes & Carries packet control, node identifiers, message identifier, user hashes, and payload length. \\
         \hline
-        Encryption overhead & Approximately 48 to 60 bytes & Includes the ephemeral public key, AEAD tag, and optional nonce or counter depending on the selected construction. \\
+        HPKE overhead & 48 bytes & Contains a 32-byte encapsulated X25519 key and a 16-byte authentication tag; the nonce is derived. \\
         \hline
-        Usable plaintext content & Approximately 100 bytes & Keeps user messages short enough for reliable LoRa delivery after protocol and security overhead. \\
+        Maximum protocol plaintext & 128 bytes & Theoretical remainder after the header and HPKE overhead are removed. \\
+        \hline
+        Application message limit & 100 bytes & Keeps messages short and leaves 28 bytes of unused protocol headroom. \\
         \hline
     \end{tabularx}
 \end{table}
@@ -113,6 +120,6 @@ The same budget also affects retries. Larger packets occupy the radio channel fo
 
 \section{Security and Replay Protection}
 
-Protection begins at the sender client before the packet reaches a node. Encryption hides the inner payload, while the authentication tag allows the receiver to detect changes. The visible header carries only what the network needs for routing and delivery. Private keys, plaintext messages, and chat history stay on the client.
+Protection begins at the sender client before the packet reaches a node. Authenticated HPKE binds the sender's X25519 identity to the recipient's public key and protects the message with ChaCha20-Poly1305. The visible header carries what the network needs for routing and delivery. Private keys, plaintext messages, contact aliases, and chat history remain on the client.
 
-Before accepting a packet, the receiver checks its authentication tag, nonce or counter, and packet identifier. An invalid tag suggests modification. A reused nonce or an identifier that has already been accepted may indicate a replay. Relay nodes keep a short duplicate cache as well, which prevents the same radio packet from being forwarded repeatedly.
+The receiver authenticates the protocol version, packet type, source and destination nodes, message identifier, sender and recipient hashes, and payload length before accepting the plaintext. Flags, time-to-live, and next hop are excluded because relays must update them. Every protected message uses fresh HPKE encapsulation, while message identifiers and duplicate caches provide replay detection at the endpoint and forwarding layers.

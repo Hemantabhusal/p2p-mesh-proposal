@@ -107,13 +107,13 @@
      y="424"
      text-anchor="middle"
      class="text"
-     id="text5">Native Go TUI</text>
+     id="text5">Native Go GUI</text>
   <text
      x="178"
      y="456"
      text-anchor="middle"
      class="small"
-     id="text6">keys, E2EE, queue</text>
+     id="text6">keys, E2EE, history</text>
   <path
      d="M 178 315 L 178 385"
      class="line"
@@ -200,7 +200,7 @@
      y="637"
      text-anchor="middle"
      class="small"
-     id="text15">short-term storage</text>
+     id="text15">offline packet storage</text>
   <text
      x="575"
      y="667"
@@ -291,13 +291,13 @@
      y="605"
      text-anchor="middle"
      class="text"
-     id="text24">LoRa TX Queue</text>
+     id="text24">Encrypted TX Queue</text>
   <text
      x="1050"
      y="637"
      text-anchor="middle"
      class="small"
-     id="text25">retry state</text>
+     id="text25">persistent retry state</text>
   <text
      x="1050"
      y="667"
