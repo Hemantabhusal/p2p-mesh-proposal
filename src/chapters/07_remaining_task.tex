@@ -1,0 +1,63 @@
+\chapter{REMAINING TASK}
+\label{chap:remaining}
+
+With two-node LoRa radio messaging, authenticated HPKE encryption, atomic LittleFS persistence, dual-layer acknowledgements, onboard OLED status telemetry, Wi-Fi Nearby pairing, mobile adaptation, and the host-tested \gls{etx} route selector completed before the mid-term evaluation, the second half of the project focuses on multi-node hardware integration and formal field testing.
+
+\section{One-Hop Hardware Relay Forwarding}
+\label{sec:rem_phase5}
+The first post-mid-term milestone integrates one-hop forwarding into the live ESP32-S3 firmware on a third Heltec node acting as Relay~B. Key tasks include:
+\begin{itemize}
+    \item Checking \texttt{NextHopNode == SelfID} and \texttt{DestNode != SelfID} inside the radio receive dispatch routine while verifying \texttt{TTL > 0}.
+    \item Adding a bounded RAM forwarding deduplication cache keyed by \texttt{SourceNode} and \texttt{MessageID} so relayed frames are never looped or duplicated.
+    \item Issuing a hop-level \texttt{CUSTODY\_ACK} back to the previous hop, setting \texttt{Flags.Relayed = 1}, decrementing \texttt{TTL}, rewriting \texttt{NextHopNode = DestNode}, and forwarding through the existing CAD/LBT scheduler without touching the encrypted payload or 40-byte \texttt{AAD}.
+    \item Forwarding encrypted \texttt{DELIVERY\_ACK} receipts symmetrically along the reverse relay hop so end-to-end confirmation works seamlessly across relayed paths.
+\end{itemize}
+
+\section{Four-Node Route Failure Detection and ETX Repair}
+\label{sec:rem_phase6}
+The second milestone connects our already host-tested \texttt{routing.cpp} selector to live radio link observations across all four hardware boards A, B, C, and Z:
+\begin{itemize}
+    \item Implementing lightweight periodic \texttt{HELLO} link probes and tracking rolling transmission \(N_{\mathrm{tx}}\) and acknowledgement \(N_{\mathrm{ack}}\) counts per neighbor to populate \texttt{LinkObservation} timestamps.
+    \item Implementing bounded on-demand \texttt{ROUTE\_REQ} and \texttt{ROUTE\_REPLY} control handlers triggered when consecutive \texttt{CUSTODY\_ACK} timeouts or stale link observations indicate that a direct path or primary relay has failed.
+    \item Validating the 10\% \gls{etx} switching hysteresis in hardware by powering off Relay~B mid-conversation and verifying automatic failover to Relay~C without losing queued LittleFS messages.
+\end{itemize}
+
+\section{Mobile and Wi-Fi Nearby Multi-Device Field Trial}
+\label{sec:rem_mobile}
+Although desktop, Android, and iOS builds compile and pass local tests, we will run end-to-end multi-device usability checks pairing Android, iOS, and Linux clients across different Wi-Fi networks and switching seamlessly between \texttt{MeshNode-<id>} access points without restarting the app.
+
+\section{Formal Outdoor Range and Performance Evaluation}
+\label{sec:rem_phase7}
+Once all four nodes run the integrated relay and route-repair firmware, we will conduct controlled campus and outdoor experiments at Thapathali Campus and open-ground test paths to populate \Cref{chap:results}:
+\begin{itemize}
+    \item Measuring RSSI, SNR, PDR, and end-to-end delivery latency across graded line-of-sight and obstructed building-to-building distances.
+    \item Verifying battery endurance under continuous SoftAP + \gls{lora} RX + periodic text traffic on 3.7~V LiPo cells.
+    \item Recording route recovery time \(T_{\mathrm{recovery}}\) and packet continuity across repeated forced relay outages.
+\end{itemize}
+
+\section{Final Documentation and Demonstration Preparation}
+\label{sec:rem_final}
+The final month is allocated to analyzing all experimental logs, generating final empirical plots for \Cref{chap:results}, packaging reproducible firmware binaries and client builds, and preparing the four-node live hardware demonstration for the final defense. \Cref{tab:remaining_checklist} summarizes the post-mid-term work plan.
+
+\begin{table}[H]
+    \centering
+    \caption{Summary of Remaining Post-Mid-Term Engineering Tasks for Months 7--9}
+    \label{tab:remaining_checklist}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.23\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}p{0.16\textwidth}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Work Package} & \textbf{Target Window} & \textbf{Nodes} & \textbf{Completion Criterion} \\
+        \hline
+        One-Hop Hardware Relay & Month~7 & 3: A--B--Z & Obstructed direct chat delivered and acknowledged via Relay~B. \\
+        \hline
+        Four-Node ETX Route Repair & Month~7--8 & 4: A--B/C--Z & Forced Relay~B power-off switches automatically to Relay~C. \\
+        \hline
+        Multi-OS Mobile Trial & Month~8 & 2--4 & Verified QR + Nearby SAS + chat across Android, iOS, desktop. \\
+        \hline
+        Outdoor Field Evaluation & Month~8--9 & 4 & Full PDR, latency, range, and recovery tables added to Ch.~6. \\
+        \hline
+        Final Report and Demo & Month~9 & 4 & Final thesis submission and live four-node defense demo. \\
+        \hline
+    \end{tabularx}
+\end{table}

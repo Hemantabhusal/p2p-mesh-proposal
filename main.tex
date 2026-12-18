@@ -3,16 +3,66 @@
 \input{vars.tex}
 \input{src/frontmatter/abbreviations}
 
-\setcounter{tocdepth}{2}
-\setcounter{secnumdepth}{2}
+% Show chapter, section, subsection, and subsubsection numbering in TOC and body
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+
+% Define Go language for listings (not built into standard TeX Live listings)
+\lstdefinelanguage{Go}{
+    keywords={break,case,chan,const,continue,default,defer,else,fallthrough,for,func,go,goto,if,import,interface,map,package,range,return,select,struct,switch,type,var,nil,true,false,byte,uint8,uint16,uint32,uint64,int,int64,string,error,bool},
+    sensitive=true,
+    comment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    morestring=[b]",
+    morestring=[b]`
+}
+
+% Plain black-and-white code listing style (overrides class default without modifying .cls)
+\lstset{
+    language=C++,
+    breaklines=true,
+    breakautoindent=true,
+    postbreak=\mbox{\textcolor{black}{$\hookrightarrow$}\space},
+    breakatwhitespace=true,
+    basicstyle=\ttfamily\scriptsize\color{black},
+    keywordstyle=\color{black}\bfseries,
+    commentstyle=\color{black}\itshape,
+    stringstyle=\color{black},
+    captionpos=b,
+    frame=single,
+    rulecolor=\color{black},
+    showstringspaces=false,
+    tabsize=4,
+    numbers=left,
+    numberstyle=\tiny\color{black},
+    numbersep=6pt,
+    backgroundcolor=\color{white},
+    xleftmargin=14pt,
+    xrightmargin=8pt
+}
+
+% Number algorithms per chapter cleanly
+\renewcommand{\thealgorithm}{\thechapter-\arabic{algorithm}}
+
+% Update PDF metadata
+\hypersetup{
+    pdftitle={Secure Offline-First LoRa Mesh Communication System - Mid-Term Report},
+    pdfauthor={Hemanta Bhusal, Sachin Gautam, Shrijan Bhandari},
+    pdfsubject={BCT Mid-Term Project Report, Thapathali Campus, IOE}
+}
 
 \begin{document}
 
+% Cover page and separate title page (unnumbered)
 \pagenumbering{gobble}
 \input{src/frontmatter/cover}
 \clearpage
+\input{src/frontmatter/titlepage}
+\clearpage
 
+% Roman-numbered front matter
 \pagenumbering{roman}
+\setcounter{page}{1}
 \input{src/frontmatter/acknowledgement}
 \clearpage
 
@@ -22,23 +72,25 @@
 \input{src/frontmatter/toc}
 \clearpage
 
+% Main body chapters (Arabic numbering starting at 1)
 \pagenumbering{arabic}
 \setcounter{page}{1}
 
 \input{src/chapters/01_introduction}
 \input{src/chapters/02_literature_review}
-\input{src/chapters/03_system_requirements}
-\input{src/chapters/04_system_architecture_working_principle}
-\input{src/chapters/05_protocol_packet_design}
-\input{src/chapters/06_software_implementation_foundation}
-\input{src/chapters/06_expected_result_outcome}
-\input{src/chapters/07_project_timeline}
-\input{src/chapters/08_estimated_project_budget}
-\input{src/chapters/09_limitations_future_enhancements}
-\clearpage
+\input{src/chapters/03_requirement_analysis}
+\input{src/chapters/04_system_architecture_methodology}
+\input{src/chapters/05_implementation_details}
+\input{src/chapters/06_results_and_analysis}
+\input{src/chapters/07_remaining_task}
 
+\clearpage
 \renewcommand{\bibname}{REFERENCES}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
+
+\clearpage
+\appendix
+\input{src/chapters/08_appendices}
 
 \end{document}

@@ -1,0 +1,33 @@
+\chapter{RESULTS AND ANALYSIS}
+\label{chap:results}
+
+\textit{Note: This chapter is reserved as a structured placeholder for the Mid-Term Report. Formal experimental datasets, physical range measurements, power-cut recovery timings, and four-node relay failover graphs will be inserted here once multi-node hardware relay integration and outdoor field trials are completed.}
+
+\section{Planned Experimental Evaluation Matrix}
+\label{sec:results_placeholder_matrix}
+To ensure consistent data collection during final hardware evaluation, all measurements will be recorded under the six standardized test categories listed in \Cref{tab:results_plan}.
+
+\begin{table}[H]
+    \centering
+    \caption{Planned Hardware Results and Experimental Analysis Sections}
+    \label{tab:results_plan}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{ID} & \textbf{Planned Result Section} & \textbf{Primary Metrics to Record and Plot} \\
+        \hline
+        6.1 & Two-Node Direct Link Performance & Packet Delivery Ratio, RSSI, SNR, and end-to-end latency across 100~m--1.5~km campus distances. \\
+        \hline
+        6.2 & Cryptographic and Replay Verification & Measured HPKE seal/open time, tampered-AAD rejection rate, and post-reboot replay rejection checks. \\
+        \hline
+        6.3 & Power-Loss and 5-Hour Retry Recovery & Recovery success across forced mid-queue power cuts and cumulative active retry clock verification. \\
+        \hline
+        6.4 & Wi-Fi Nearby SAS and Locator Learning & Pairing turnaround latency, Android/iOS/desktop compatibility, and zero-LoRa Tier~1--2 locator hit rate. \\
+        \hline
+        6.5 & One-Hop Hardware Relay Forwarding & Direct vs.\ relayed PDR and two-hop end-to-end delivery latency around obstructed concrete buildings. \\
+        \hline
+        6.6 & Four-Node Route Failure and Repair & Route recovery time \(T_{\mathrm{recovery}}\) and packet loss during forced Relay~B shutdown and switchover to Relay~C. \\
+        \hline
+    \end{tabularx}
+\end{table}

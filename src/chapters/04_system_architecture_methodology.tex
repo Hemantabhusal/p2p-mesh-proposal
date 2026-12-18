@@ -1,0 +1,607 @@
+\chapter{SYSTEM ARCHITECTURE AND METHODOLOGY}
+\label{chap:methodology}
+
+\section{Working Principle}
+\label{sec:working_principle}
+The system uses a client-assisted hub architecture that cleanly separates cryptographic trust from wireless transport. Each user installs a cross-platform Go and Fyne client application on their laptop or smartphone. All long-term X25519 identity keys, verified contact books, and decrypted chat histories live exclusively on the user's personal device.
+
+Hardware \gls{lora} nodes built on the Heltec WiFi LoRa 32 V3 board act as local wireless hubs and store-and-forward relays. Each node creates a standalone 2.4~GHz Wi-Fi access point named \texttt{MeshNode-<id>} at \texttt{192.168.4.1} and accepts ciphertext-only packets from up to three local client devices over a Bearer-token-authenticated HTTP API. The node never sees plaintext messages and never holds user private keys; it only inspects the 44-byte Protocol Version~2 outer header to persist, schedule, acknowledge, or forward packets over \SI{866.0}{\mega\hertz} \gls{lora}. \Cref{fig:layered_arch} shows the separation between the trusted user device and the ciphertext-only mesh node.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_layered_arch.png}
+    \caption{Overall system architecture of the client-assisted LoRa mesh communication system.}
+    \label{fig:layered_arch}
+\end{figure}
+
+\section{System Block Diagram}
+\label{sec:system_block}
+As illustrated in \Cref{fig:system_block}, every message moves through four clear stages from sender to recipient across two dashed trust boundaries.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_system_block.png}
+    \caption{High-level four-stage system block diagram showing trust boundaries and radio transport.}
+    \label{fig:system_block}
+\end{figure}
+
+\subsection{Stage 1: Out-of-Band Contact Pairing}
+\label{sec:stage_pairing}
+Before two people can message each other, they exchange public X25519 contact cards completely offline. Users can either scan a QR code displayed inside the app or use the local Wi-Fi Nearby pairing mode, which discovers nearby peers over \gls{mdns} and verifies authenticity with a 6-digit \gls{sas}. No \gls{lora} airtime is spent during initial pairing.
+
+\subsection{Stage 2: Client Encryption and Local Submission}
+\label{sec:stage_encrypt}
+When the sender taps Send, the client wraps the 1--100~byte UTF-8 message inside a 12-byte inner text envelope, generates a random 16-byte \texttt{MessageID}, and encrypts the payload using authenticated RFC~9180 \gls{hpke}. Immutable fields of the 44-byte outer header are bound as 40-byte associated data, \texttt{AAD}. The finished packet is saved locally in SQLite and submitted to the local node via \texttt{POST /v1/send}.
+
+\subsection{Stage 3: Firmware Queueing, Routing, and LoRa Transport}
+\label{sec:stage_transport}
+Upon receiving a valid packet, the source node commits it atomically into LittleFS flash storage and replies with HTTP~202 \texttt{accepted\_durable}. The firmware scheduler runs hardware \gls{cad} before transmitting over the SX1262 transceiver at \SI{866.0}{\mega\hertz}. If no hop-level \texttt{CUSTODY\_ACK} arrives, the node retries automatically for up to 5 cumulative powered hours. When a direct link is obstructed, the bounded one-hop \gls{etx} design forwards the frame through an intermediate relay node.
+
+\subsection{Stage 4: Recipient Pull, Decryption, and Delivery Receipt}
+\label{sec:stage_receive}
+The destination node stores incoming packets in its durable 12-slot inbound mailbox and immediately returns a 44-byte \texttt{CUSTODY\_ACK}. Every 2~seconds, the recipient client polls \texttt{GET /v1/pull}, verifies the 40-byte \texttt{AAD} and \gls{hpke} tag, checks SQLite for replays, stores the plaintext chat message, clears the node slot via \texttt{POST /v1/pull/ack}, and queues an encrypted 26-byte \texttt{DELIVERY\_ACK} back to the sender.
+
+\section{Hardware Design and Node Architecture}
+\label{sec:hardware_arch}
+Each mesh station uses a single Heltec WiFi LoRa 32 V3 development board~\cite{heltecWifiLora32V3} connected to an external \SI{866}{\mega\hertz} antenna and a 3.7~V LiPo battery or 5~V USB power bank. \Cref{fig:hardware_arch} depicts the internal hardware block diagram, and \Cref{fig:heltec_board} shows the physical board layout.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_hardware_arch.png}
+    \caption{Hardware architecture block diagram of a Heltec WiFi LoRa 32 V3 mesh node.}
+    \label{fig:hardware_arch}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.68\textwidth]{assets/images/heltec_lora32_v3.jpg}
+    \caption{Physical Heltec WiFi LoRa 32 V3 hardware module used for all four testbed nodes.}
+    \label{fig:heltec_board}
+\end{figure}
+
+\subsection{ESP32-S3FN8 Microcontroller}
+\label{sec:hw_esp32}
+The core processor is an Espressif ESP32-S3FN8 dual-core Xtensa LX7 microcontroller running up to \SI{240}{\mega\hertz} with 512~KB internal SRAM and 8~MB external QSPI flash~\cite{espressifEsp32S3Datasheet}. It integrates the 2.4~GHz Wi-Fi SoftAP stack for client access, a hardware random number generator via \texttt{esp\_random} used to mint 128-bit Bearer session tokens, and dedicated SPI, UART, and GPIO peripherals.
+
+\subsection{Semtech SX1262 Sub-GHz Transceiver}
+\label{sec:hw_sx1262}
+Wireless mesh frames are transmitted and received by the onboard Semtech SX1262 transceiver~\cite{semtechSx1262Product}. The chip communicates with the ESP32-S3 over SPI pins \texttt{GPIO8}--\texttt{GPIO11}, along with \texttt{GPIO12} for hardware reset, \texttt{GPIO13} for busy handshake, and \texttt{GPIO14} on \texttt{DIO1} for interrupt notification. A \SI{1.6}{\volt} \gls{tcxo} keeps carrier frequency accurate at \SI{866.0}{\mega\hertz} across outdoor temperature swings.
+
+\subsection{Onboard OLED Display and Local Controls}
+\label{sec:hw_oled}
+A built-in 0.96-inch 128\(\times\)64 monochrome SSD1306 \gls{oled} display provides field visibility without a laptop or serial cable. It connects via software \gls{i2c} using \texttt{GPIO17} as SDA, \texttt{GPIO18} as SCL, and \texttt{GPIO21} as reset. The physical \texttt{PRG} button on \texttt{GPIO0}, configured with internal pull-up and \SI{250}{\milli\second} debounce, lets an operator cycle manually across three status pages, complementing the automatic 6-second rotation.
+
+\subsection{Power Supply and Vext Switching}
+\label{sec:hw_power}
+The board accepts \SI{5}{\volt} power over USB Type-C or a single-cell \SI{3.7}{\volt} LiPo battery through its JST-SH1.25 connector with an onboard charging circuit. An active-LOW MOSFET switch controlled by \texttt{GPIO36}, labeled \texttt{Vext\_Ctrl}, supplies regulated \SI{3.3}{\volt} to the \gls{oled} display during active operation and allows clean power sequencing during boot.
+
+\section{Mesh Protocol Version 2}
+\label{sec:protocol_v2}
+Protocol Version~2 defines a deterministic, compact binary wire format shared identically between the C++17 firmware in \texttt{protocol.hpp} and the Go client in \texttt{packet.go}. All multi-byte integer fields are encoded in big-endian network byte order.
+
+\subsection{Packet Structure and Byte Budget}
+\label{sec:packet_structure}
+Every LoRa frame begins with a fixed 44-byte outer header followed by a payload of 0 to 176~bytes, imposing a strict maximum wire frame length of 220~bytes. \Cref{fig:packet_anatomy} maps the complete byte budget, outer header offsets, and encrypted inner envelopes.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_packet_anatomy.png}
+    \caption{Protocol Version~2 packet byte layout, 44-byte outer header, and inner envelopes.}
+    \label{fig:packet_anatomy}
+\end{figure}
+
+For encrypted \texttt{DATA} frames, the inner text envelope occupies a fixed 12-byte header carrying \texttt{EnvVer=1}, \texttt{Content=1}, an 8-byte Unix millisecond timestamp, and a 2-byte body length, followed by 1--100~bytes of UTF-8 text. Authenticated \gls{hpke} adds exactly 48~bytes: a 32-byte ephemeral public key \texttt{enc} and a 16-byte Poly1305 tag. Therefore, the largest valid \texttt{DATA} frame is:
+\begin{equation}
+    S_{\mathrm{DATA,max}} = 44 + 48 + 12 + 100 = \SI{204}{bytes}
+    \label{eq:max_data_size}
+\end{equation}
+leaving 16~bytes of free headroom below the 220-byte wire limit. By contrast, an encrypted \texttt{DELIVERY\_ACK} carries a fixed 26-byte inner envelope with \texttt{EnvVer=1}, \texttt{Content=2}, an 8-byte delivery timestamp, and a 16-byte copy of the original \texttt{MessageID}, yielding \(44 + 48 + 26 = \SI{118}{bytes}\) on air. A hop-level \texttt{CUSTODY\_ACK} carries zero payload bytes, totaling \SI{44}{bytes}. \Cref{tab:packet_types} lists all ten Version~2 packet types, and \Cref{tab:outer_header} specifies each outer header field.
+
+\begin{table}[H]
+    \centering
+    \caption{Protocol Version~2 Packet Type Registry}
+    \label{tab:packet_types}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{0.26\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Code} & \textbf{Type Name} & \textbf{Persistence} & \textbf{Function in Mesh Protocol} \\
+        \hline
+        \texttt{0x01} & \texttt{DATA} & Durable flash & End-to-end HPKE-encrypted user text message. \\
+        \hline
+        \texttt{0x02} & \texttt{HELLO} & Ephemeral & Neighbor liveness and link ETX probing. \\
+        \hline
+        \texttt{0x03} & \texttt{ROUTE\_REQ} & Ephemeral & Bounded on-demand route discovery request. \\
+        \hline
+        \texttt{0x04} & \texttt{ROUTE\_REPLY} & Ephemeral & Unicast route response carrying relay ETX cost. \\
+        \hline
+        \texttt{0x05} & \texttt{HOP\_ACK} & Ephemeral & Legacy hop acknowledgement alias reserved for link probing. \\
+        \hline
+        \texttt{0x06} & \texttt{DELIVERY\_ACK} & Durable flash & End-to-end HPKE-encrypted delivery receipt. \\
+        \hline
+        \texttt{0x07} & \texttt{NACK} & Ephemeral & Explicit negative acknowledgement for rejected frames. \\
+        \hline
+        \texttt{0x08} & \texttt{CUSTODY\_ACK} & Ephemeral & 44-byte header-only hop receipt that stops node retries. \\
+        \hline
+        \texttt{0x09} & \texttt{CONTACT\_ANNOUNCE} & RAM-only & Broadcast locator announcement. \\
+        \hline
+        \texttt{0x0a} & \texttt{CONTACT\_ACCEPT} & RAM-only & Unicast locator acceptance reply. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \caption{Fixed 44-Byte Protocol Version~2 Outer Header Specification}
+    \label{tab:outer_header}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{0.22\textwidth}|c|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Offset} & \textbf{Field Name} & \textbf{Size} & \textbf{Description} \\
+        \hline
+        \texttt{[0]} & \texttt{Version} & 1~B & Fixed protocol version byte. \\
+        \hline
+        \texttt{[1]} & \texttt{Type} & 1~B & Packet type code. \\
+        \hline
+        \texttt{[2]} & \texttt{Flags} & 1~B & Bit0: AckRequested; Bit1: Relayed; Bit2: RouteRepair. \\
+        \hline
+        \texttt{[3]} & \texttt{TTL} & 1~B & Remaining hop limit decremented by relays. \\
+        \hline
+        \texttt{[4..5]} & \texttt{SourceNode} & 2~B & Originating 16-bit LoRa hardware node identifier. \\
+        \hline
+        \texttt{[6..7]} & \texttt{DestNode} & 2~B & Final target 16-bit LoRa hardware node identifier. \\
+        \hline
+        \texttt{[8..9]} & \texttt{NextHopNode} & 2~B & Immediate next radio receiver rewritten per hop. \\
+        \hline
+        \texttt{[10..25]} & \texttt{MessageID} & 16~B & Random 128-bit unique identifier for dedup and ACKs. \\
+        \hline
+        \texttt{[26..33]} & \texttt{SenderHash} & 8~B & First 8 bytes of the sender public key SHA-256 hash. \\
+        \hline
+        \texttt{[34..41]} & \texttt{RecipientHash} & 8~B & First 8 bytes of the recipient public key SHA-256 hash. \\
+        \hline
+        \texttt{[42..43]} & \texttt{PayloadLen} & 2~B & Payload length in bytes from 0 to 176. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsection{End-to-End Packet Flow}
+\label{sec:packet_flow}
+\Cref{fig:packet_flow} traces the complete message exchange between Client~A and Client~Z. Every radio hop is guarded by an immediate 44-byte \texttt{CUSTODY\_ACK}, while final end-to-end delivery confirmation waits until Client~Z actually pulls, decrypts, and verifies the message, then transmits an encrypted \texttt{DELIVERY\_ACK} back along the reverse path.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_protocol_packet_flow.png}
+    \caption{End-to-end packet exchange sequence across clients, source node, planned relay, and destination node.}
+    \label{fig:packet_flow}
+\end{figure}
+
+\subsection{Contact Discovery and Three-Tier Node Locator Resolution}
+\label{sec:locator_discovery}
+Because a user's cryptographic identity \texttt{UserHash} is independent of which hardware board they carry, the sender's client must know the recipient's current 16-bit \texttt{DestNode} identifier. Rather than forcing users to type node IDs manually, the system uses a three-tier automatic locator strategy summarized in \Cref{tab:locator_tiers}.
+
+\begin{table}[H]
+    \centering
+    \caption{Three-Tier Peer Node Locator Resolution Precedence}
+    \label{tab:locator_tiers}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Tier} & \textbf{Discovery Source} & \textbf{LoRa Cost} & \textbf{How Node Locator Is Learned} \\
+        \hline
+        1 & Wi-Fi Nearby Handshake & Zero & Pairing JSON includes each peer's current \texttt{node\_id} if connected. \\
+        \hline
+        2 & Authenticated Incoming Traffic & Zero & Verified \texttt{DATA} or \texttt{DELIVERY\_ACK} updates \texttt{contact\_nodes} from \texttt{SourceNode}. \\
+        \hline
+        3 & Ephemeral LoRa Discovery & Low, RAM-only & \texttt{CONTACT\_ANNOUNCE} sent 3 times and \texttt{CONTACT\_ACCEPT} sent twice, matched by 32-byte public key. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+For Tier~3 LoRa discovery, broadcast \texttt{CONTACT\_ANNOUNCE} to \texttt{0xFFFF} with TTL~1 and unicast \texttt{CONTACT\_ACCEPT} with TTL~1 carry a binary payload containing a 1-byte version, a 1-byte label length from 0 to 16, an ASCII label, a 32-byte X25519 public key, an 8-byte \texttt{UserHash}, and a 16-byte nonce. Firmware verifies that the first 8 bytes of the public key SHA-256 hash equal \texttt{UserHash} using a portable C++ SHA-256 implementation before caching the peer in RAM.
+
+\subsection{Routing Table and Bounded One-Hop ETX Metric}
+\label{sec:etx_routing}
+For deployments where buildings or terrain obstruct the direct link between Node~A and Node~Z, Protocol Version~2 supports bounded one-hop relaying through a helper node such as Node~B or Node~C. \Cref{fig:route_healthy} illustrates a four-node topology and the resulting candidate table maintained at Node~A.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_route_healthy.png}
+    \caption{Four-node mesh topology under healthy links and Node~A candidate ETX evaluation table.}
+    \label{fig:route_healthy}
+\end{figure}
+
+Each link observation stores transmitted packet count \(N_{\mathrm{tx}}\), acknowledged count \(N_{\mathrm{ack}}\), and observation timestamp. A link observation is rejected if \(N_{\mathrm{tx}} = 0\), \(N_{\mathrm{ack}} = 0\), \(N_{\mathrm{ack}} > N_{\mathrm{tx}}\), or if its age exceeds \texttt{max\_observation\_age\_ms}. For valid links, the candidate path cost is computed as:
+\begin{equation}
+    C_{\mathrm{direct}}(A, Z) = ETX_{A,Z} = \frac{N_{\mathrm{tx}}(A,Z)}{N_{\mathrm{ack}}(A,Z)}
+    \label{eq:etx_direct}
+\end{equation}
+\begin{equation}
+    C_{\mathrm{relay}}(A, R, Z) = ETX_{A,R} + ETX_{R,Z}
+    \label{eq:etx_relay}
+\end{equation}
+To prevent rapid oscillation when two paths have nearly identical quality, switching away from the currently active path requires the candidate route to beat the current route by at least a hysteresis margin \(m_{\mathrm{sw}}\), defaulting to 10\%:
+\begin{equation}
+    C_{\mathrm{best}} \le C_{\mathrm{current}} \cdot (1 - m_{\mathrm{sw}})
+    \label{eq:etx_hysteresis}
+\end{equation}
+\Cref{alg:etx_route} states the exact decision logic implemented and host-tested in \texttt{firmware/src/routing.cpp}.
+
+\begin{algorithm}[htbp]
+\caption{Bounded One-Hop ETX Route Selection with Hysteresis in \texttt{routing.cpp}}
+\label{alg:etx_route}
+\begin{algorithmic}[1]
+\Require Destination \(Z\), direct observation \(L_{AZ}\), relay observations \(\{(R_i, L_{AR_i}, L_{R_iZ})\}\), current next hop \(H_{\mathrm{curr}}\), current time \(t_{\mathrm{now}}\), max age \(T_{\mathrm{max}}\), switch margin \(m_{\mathrm{sw}}\)
+\Ensure Selected next hop \(H_{\mathrm{sel}}\) and path cost \(C_{\mathrm{sel}}\)
+\State \(Candidates \gets \emptyset\)
+\If{\Call{IsFreshAndValid}{$L_{AZ}, t_{\mathrm{now}}, T_{\mathrm{max}}$}}
+    \State Add $(Z, L_{AZ}.\text{tx} / L_{AZ}.\text{ack})$ to $Candidates$
+\EndIf
+\For{each relay $R_i$}
+    \If{\Call{IsFreshAndValid}{$L_{AR_i}, t_{\mathrm{now}}, T_{\mathrm{max}}$} \textbf{and} \Call{IsFreshAndValid}{$L_{R_iZ}, t_{\mathrm{now}}, T_{\mathrm{max}}$}}
+        \State \(c \gets (L_{AR_i}.\text{tx} / L_{AR_i}.\text{ack}) + (L_{R_iZ}.\text{tx} / L_{R_iZ}.\text{ack})\)
+        \State Add \((R_i, c)\) to \(Candidates\)
+    \EndIf
+\EndFor
+\If{\(Candidates = \emptyset\)}
+    \State \Return \texttt{NO\_ROUTE}
+\EndIf
+\State Pick \((H_{\mathrm{best}}, C_{\mathrm{best}}) \in Candidates\) with minimum cost (ties within \(0.0001\) prefer smaller node ID)
+\If{\(H_{\mathrm{curr}}\) is present in \(Candidates\) with cost \(C_{\mathrm{curr}}\) \textbf{and} \(H_{\mathrm{curr}} \neq H_{\mathrm{best}}\)}
+    \If{\(C_{\mathrm{best}} > C_{\mathrm{curr}} \cdot (1 - m_{\mathrm{sw}})\)}
+        \State \Return \((H_{\mathrm{curr}}, C_{\mathrm{curr}})\) \Comment{Hold current path inside hysteresis band}
+    \EndIf
+\EndIf
+\State \Return \((H_{\mathrm{best}}, C_{\mathrm{best}})\)
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Dual-Layer Acknowledgements: CUSTODY\_ACK vs. DELIVERY\_ACK}
+\label{sec:dual_acks}
+A key reliability rule in our protocol is the strict separation between two acknowledgement layers:
+\begin{itemize}
+    \item Hop-level \texttt{CUSTODY\_ACK}, code \texttt{0x08}: Generated automatically by the receiving hardware node as soon as a valid packet is safely stored in LittleFS. It carries 0~payload bytes, reverses \texttt{SourceNode} and \texttt{DestNode}, and tells the transmitting node to stop radio retries for that hop. It never marks a chat message as delivered to the human recipient.
+    \item End-to-end \texttt{DELIVERY\_ACK}, code \texttt{0x06}: Generated only by the recipient's Go client after successful \gls{hpke} decryption and SQLite insertion. It is itself \gls{hpke}-encrypted and authenticated, never auto-expires on the sender's retry clock until hop custody succeeds, and is the only event allowed to mark a chat bubble as \texttt{Delivered}.
+\end{itemize}
+
+\subsection{Detailed Protocol Operational Block Diagram}
+\label{sec:protocol_block}
+\Cref{fig:protocol_block} condenses numbered protocol Steps~1 through~8 across the sender client, source node, planned relay node, and destination node/client.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_protocol_block.png}
+    \caption{Numbered operational block diagram of Mesh Protocol Version~2 across Steps~1--8.}
+    \label{fig:protocol_block}
+\end{figure}
+
+\subsection{Route Failure Detection and Alternate Relay Repair}
+\label{sec:route_repair}
+When a direct link is blocked and primary Relay~B loses power or moves out of range, Node~A detects failure through consecutive missing \texttt{CUSTODY\_ACK} frames or expired link observation age. Node~A then triggers bounded route repair using \texttt{ROUTE\_REQ} and \texttt{ROUTE\_REPLY} and evaluates alternate Relay~C under the 10\% switching hysteresis rule. \Cref{fig:route_repair} depicts this two-stage failover sequence. Because \texttt{NextHopNode}, \texttt{Flags}, and \texttt{TTL} sit outside the 40-byte \gls{hpke} \texttt{AAD}, rerouting queued packets through Relay~C never invalidates sender encryption.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_route_repair_steps.png}
+    \caption{Route failure detection on Relay~B and automatic alternate relay switchover to Relay~C.}
+    \label{fig:route_repair}
+\end{figure}
+
+\subsection{Client Message Lifecycle State Machine}
+\label{sec:state_machine}
+On the user device, every outgoing message follows strict monotonic compare-and-set state transitions shown in \Cref{fig:state_transition}: \texttt{submitting} \(\rightarrow\) \texttt{queued\_on\_node} \(\rightarrow\) \texttt{transmitting} \(\rightarrow\) \texttt{waiting\_ack} \(\rightarrow\) \texttt{delivered}, alongside \texttt{failed} and \texttt{expired} states. Once \texttt{delivered} is reached, stale outbox polls can never downgrade it. Furthermore, if a delayed authenticated \texttt{DELIVERY\_ACK} arrives after a message was marked \texttt{expired}, the client upgrades it to \texttt{delivered} so the user sees the true outcome.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_state_transition.png}
+    \caption{Client message lifecycle state transition diagram with late-ACK recovery.}
+    \label{fig:state_transition}
+\end{figure}
+
+\section{Operational Flowcharts and Algorithms}
+\label{sec:flowcharts}
+To make firmware and client control flow transparent and easy to verify, each core subsystem is structured as a dedicated non-blocking subroutine.
+
+\subsection{Main Firmware Loop}
+\label{sec:fc_main}
+\Cref{fig:fc_main_loop} outlines the node startup sequence and continuous runtime loop in \texttt{firmware/src/main.cpp}. All HTTP handling, radio reception, transmit scheduling, retry clock updates, button polling, and OLED rendering execute cooperatively without blocking delays that could drop incoming LoRa frames.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{assets/diagrams/fig_fc_main_loop.png}
+    \caption{Main firmware initialization and non-blocking runtime control loop flowchart.}
+    \label{fig:fc_main_loop}
+\end{figure}
+
+\subsection{Radio Receive Interrupt and Packet Dispatch}
+\label{sec:fc_rx}
+Incoming frames trigger a lightweight \texttt{DIO1} hardware interrupt that only sets a volatile flag. The main loop then invokes the receive dispatch routine shown in \Cref{fig:fc_rx_dispatch} and \Cref{alg:rx_dispatch}, which validates CRC and header bounds, branches by packet type, issues \texttt{CUSTODY\_ACK} frames, and unconditionally restores continuous receive mode.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{assets/diagrams/fig_fc_rx_dispatch.png}
+    \caption{Radio receive interrupt and Protocol Version~2 packet dispatch flowchart.}
+    \label{fig:fc_rx_dispatch}
+\end{figure}
+
+\begin{algorithm}[H]
+\caption{Radio Receive Dispatch and Automatic Custody Acknowledgement}
+\label{alg:rx_dispatch}
+\begin{algorithmic}[1]
+\Require \texttt{DIO1} interrupt flag set
+\State Clear interrupt flag; read raw bytes, RSSI, SNR from SX1262
+\If{CRC failed \textbf{or} \Call{ParseHeaderV2}{bytes} failed}
+    \State Increment drop counter; \Call{RestoreReceiveMode}{}; \Return
+\EndIf
+\If{\(hdr.\text{DestNode} \neq \text{SelfID}\) \textbf{and} \(hdr.\text{DestNode} \neq \texttt{0xFFFF}\)}
+    \State \Call{RestoreReceiveMode}{}; \Return
+\EndIf
+\If{\(hdr.\text{Type} \in \{\texttt{DATA}, \texttt{DELIVERY\_ACK}\}\)}
+    \If{\(hdr.\text{MessageID}\) not already in Inbound Mailbox}
+        \State Insert packet into Inbound Mailbox (cap 12 total / 8 per user)
+        \State \Call{AtomicLittleFSCommit}{}
+    \EndIf
+    \State Build 44~B \texttt{CUSTODY\_ACK} (swap \texttt{SourceNode}/\texttt{DestNode}) and TX via CAD
+\ElsIf{\(hdr.\text{Type} = \texttt{CUSTODY\_ACK}\)}
+    \State Match \texttt{MessageID} in Outbound Queue
+    \State If \texttt{DATA}: stop retries (mark awaiting delivery); if \texttt{DELIVERY\_ACK}: evict slot
+    \State \Call{AtomicLittleFSCommit}{}
+\ElsIf{\(hdr.\text{Type} \in \{\texttt{CONTACT\_ANNOUNCE}, \texttt{CONTACT\_ACCEPT}\}\)}
+    \If{\(\text{SHA256}(\text{PubKey})[0..7] = hdr.\text{SenderHash}\)}
+        \State Cache ephemeral locator entry in RAM only (never write to flash)
+    \EndIf
+\EndIf
+\State \Call{RestoreReceiveMode}{} \Comment{Mandatory recovery after every RX/TX}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Channel Access via CAD/LBT and Five-Hour Retry Scheduler}
+\label{sec:fc_cad}
+Before every transmission, the scheduler enforces strict priority arbitration: durable outbound \texttt{DATA} and \texttt{DELIVERY\_ACK} slots always preempt ephemeral discovery beacons. As shown in \Cref{fig:fc_cad_tx} and \Cref{alg:cad_retry}, the radio performs up to 3 hardware \gls{cad} scans with 30--120~ms random backoff before transmitting.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{assets/diagrams/fig_fc_cad_tx.png}
+    \caption{Hardware CAD Listen-Before-Talk and two-phase retry scheduling flowchart.}
+    \label{fig:fc_cad_tx}
+\end{figure}
+
+Unacknowledged \texttt{DATA} slots follow a two-phase retry schedule. Attempts 1 through 7 use fast exponential backoff at \SI{1}{\second}, \SI{2}{\second}, \SI{4}{\second}, \SI{8}{\second}, \SI{16}{\second}, \SI{30}{\second}, and \SI{30}{\second}. Once attempts reach 8, the scheduler enters slow maintenance mode, retrying every \SI{5}{\minute} plus 0--1000~ms jitter until cumulative powered retry time reaches 5~hours, or \SI{18000000}{\milli\second}. Because powered elapsed time is accumulated using wraparound-safe 32-bit \texttt{millis()} differences and persisted in LittleFS, shutting down a node for hours pauses its retry clock instead of expiring queued messages unfairly.
+
+\begin{algorithm}[H]
+\caption{Priority CAD Transmit and Cumulative Powered-Time Retry Scheduler}
+\label{alg:cad_retry}
+\begin{algorithmic}[1]
+\State Select earliest due slot \(S\): check Durable Outbound Queue before Ephemeral Discovery Queue
+\If{no slot is due} \Return \EndIf
+\State \(k \gets 0\), \(clear \gets \text{false}\)
+\While{\(k < 3\) \textbf{and not} \(clear\)}
+    \If{\Call{SX1262\_RunCAD}{} == \texttt{CHANNEL\_FREE}}
+        \State \(clear \gets \text{true}\)
+    \Else
+        \State Delay random uniform \(30\text{--}120\text{ ms}\); \(k \gets k + 1\)
+    \EndIf
+\EndWhile
+\If{\textbf{not} \(clear\)}
+    \State Defer slot briefly; \Call{RestoreReceiveMode}{}; \Return
+\EndIf
+\State \Call{SX1262\_Transmit}{$S.\text{bytes}$}
+\State \Call{RestoreReceiveMode}{}
+\If{\(S\) is durable \texttt{DATA}}
+    \State \(S.\text{attempts} \gets S.\text{attempts} + 1\)
+    \If{\(S.\text{attempts} < 8\)}
+        \State \(S.\text{next\_delay} \gets \min(30000,\; 1000 \cdot 2^{S.\text{attempts}-1})\)
+    \Else
+        \State \(S.\text{next\_delay} \gets 300000 +\) \Call{Random}{$0, 1000$}
+    \EndIf
+    \If{\(S.\text{active\_retry\_ms} \ge 18000000\)}
+        \State Mark \(S\) expired
+    \EndIf
+    \State \Call{AtomicLittleFSCommit}{}
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Atomic LittleFS Persistence and Boot Recovery}
+\label{sec:fc_littlefs}
+Flash storage corruption during sudden battery removal is prevented using a two-phase write-temp-rename protocol paired with an \gls{nvs} anti-format flag, detailed in \Cref{alg:littlefs_commit}. During boot, firmware checks the \gls{nvs} initialization flag before mounting LittleFS so transient flash errors never auto-format stored messages; any stale temporary file is ignored while the verified binary snapshot is restored.
+
+\begin{algorithm}[H]
+\caption{Atomic LittleFS Version~2 Snapshot Commit with RAM Rollback}
+\label{alg:littlefs_commit}
+\begin{algorithmic}[1]
+\Require Proposed mutation to RAM Outbound/Inbound queues
+\Ensure Durable flash commit or clean RAM rollback on I/O failure
+\State Save \(BackupRAM \gets\) current RAM queue snapshot
+\State Apply mutation to RAM queues
+\State Serialize header (\texttt{"MSH3"}, ver=2, counts) + active slots into byte buffer \(B\) (\(\le 4620\)~B)
+\State Compute IEEE CRC-32 (\texttt{0xEDB88320}) over \(B\) and append 4-byte checksum
+\State Open \texttt{/mesh-state.tmp} for writing; write \(B\); \Call{Flush}{}; \Call{Close}{}
+\If{bytes written \(\neq |B|\) \textbf{or} \Call{LittleFS\_Rename}{\texttt{/mesh-state.tmp}, \texttt{/mesh-state.bin}} failed}
+    \State Remove \texttt{/mesh-state.tmp} if present
+    \State Restore RAM queues \(\gets BackupRAM\)
+    \State \Return \texttt{COMMIT\_ERROR}
+\EndIf
+\State \Return \texttt{COMMIT\_OK}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Client Send, Sync Loop, and Replay Guard}
+\label{sec:fc_client}
+\Cref{fig:fc_client_sync} illustrates both halves of the Go client runtime: synchronous message submission on the left and the background 2-second polling loop, expanding to 9-second failure backoff when disconnected, on the right. Every incoming frame is checked against a composite SQLite primary key \texttt{peer\_hash:message\_id} so duplicate radio transmissions or replayed packets are discarded safely across reboots.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{assets/diagrams/fig_fc_client_sync.png}
+    \caption{Client message submission on the left and 2-second sync, replay check, and ACK loop on the right.}
+    \label{fig:fc_client_sync}
+\end{figure}
+
+\subsection{Wi-Fi Nearby Pairing and Six-Digit SAS Verification}
+\label{sec:fc_nearby}
+When two users sit on the same local Wi-Fi network or hotspot, they can pair without scanning a QR code using the out-of-band Wi-Fi Nearby handshake. The \gls{mdns} advertisement~\cite{mdnsRfc6762} exposes only a 4-byte identity hint in its TXT record to avoid leaking full public keys passively. After a direct TCP JSON handshake exchanges public contact cards and fresh 16-byte random nonces, both devices independently compute a symmetric 6-digit \gls{sas} via \Cref{alg:nearby_sas} that users confirm verbally to defeat local \gls{mitm} tampering.
+
+\begin{algorithm}[H]
+\caption{Symmetric Six-Digit Short Authentication String in \texttt{ComputeSAS}}
+\label{alg:nearby_sas}
+\begin{algorithmic}[1]
+\Require Local \((P_A, N_A)\) and peer \((P_B, N_B)\) where \(P\) is 32~B X25519 key and \(N\) is 16~B nonce
+\Ensure 6-digit decimal verification string \(SAS \in [\texttt{"000000"}, \texttt{"999999"}]\)
+\State \(T_A \gets P_A \parallel N_A\) \Comment{48-byte tuple}
+\State \(T_B \gets P_B \parallel N_B\)
+\If{\(T_A \le T_B\) lexicographically}
+    \State \(Ordered \gets T_A \parallel T_B\)
+\Else
+    \State \(Ordered \gets T_B \parallel T_A\)
+\EndIf
+\State \(Digest \gets \text{SHA-256}(\texttt{"mesh-discovery-sas-v1"} \parallel Ordered)\)
+\State \(Code \gets \text{BigEndianUint32}(Digest[0..3]) \bmod 10^6\)
+\State \Return zero-padded 6-digit decimal string of \(Code\)
+\end{algorithmic}
+\end{algorithm}
+
+\section{End-to-End Encryption and Security Design}
+\label{sec:encryption}
+Security is designed from the ground up assuming that any hardware \gls{lora} node or passive radio sniffer may be untrusted or compromised.
+
+\subsection{Identity Keys and Short User Hashes}
+\label{sec:sec_identity}
+On first launch, the client generates a persistent 32-byte X25519 elliptic-curve keypair~\cite{rfc7748} and saves it locally inside \texttt{identity.key} with owner-only \texttt{0600} file permissions. To keep wire headers small, each user is addressed on air by an 8-byte truncated hash:
+\begin{equation}
+    \mathrm{UserHash} = \mathrm{SHA\text{-}256}(\mathrm{PublicKey}_{\mathrm{X25519}})[0..7]
+    \label{eq:user_hash}
+\end{equation}
+Hardware nodes route and index mailboxes using only \texttt{UserHash} and never see full identity keys or user names.
+
+\subsection{Authenticated RFC 9180 HPKE Construction}
+\label{sec:sec_hpke}
+Every \texttt{DATA} and \texttt{DELIVERY\_ACK} payload is protected using RFC~9180 Hybrid Public Key Encryption~\cite{rfc9180} in Authenticated Mode via Cloudflare CIRCL~\cite{cloudflareCircl}, instantiated with:
+\begin{itemize}
+    \item KEM: \texttt{DHKEM(X25519, HKDF-SHA256)}, combining a fresh ephemeral Diffie-Hellman exchange with a static sender-to-recipient Diffie-Hellman exchange.
+    \item KDF: \texttt{HKDF-SHA256}, deriving a unique 32-byte encryption key and 12-byte base nonce per message to eliminate nonce reuse across reboots.
+    \item AEAD: \texttt{ChaCha20-Poly1305}~\cite{rfc8439}, providing fast constant-time symmetric encryption with a 16-byte Poly1305 authentication tag.
+\end{itemize}
+\Cref{fig:hpke_block} and \Cref{alg:hpke_seal_open} detail the exact sealing and verification pipeline.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_hpke_block.png}
+    \caption{Authenticated HPKE encryption on the left and recipient verification and decryption on the right.}
+    \label{fig:hpke_block}
+\end{figure}
+
+\begin{algorithm}[H]
+\caption{Authenticated HPKE Packet Sealing and Opening in \texttt{message\_cipher.go}}
+\label{alg:hpke_seal_open}
+\begin{algorithmic}[1]
+\Function{SealPacket}{$sk_S, pk_R, hdr, plaintext$}
+    \State \(info \gets \texttt{"np.edu.ioe.mesh/client-packet/v2\textbackslash x00"} \parallel hdr.\text{Ver} \parallel hdr.\text{Type} \parallel hdr.\text{SenderHash} \parallel hdr.\text{RecipHash}\)
+    \State \(aad \gets\) \Call{BuildAAD40}{$hdr$} \Comment{40~B immutable outer fields}
+    \State \((enc, ctx) \gets \text{HPKE.SetupAuthS}(pk_R, info, sk_S)\) \Comment{32~B ephemeral \(enc\)}
+    \State \(ct\_tag \gets ctx.\text{Seal}(aad, plaintext)\) \Comment{Ciphertext + 16~B Poly1305 tag}
+    \State \Return \(enc \parallel ct\_tag\)
+\EndFunction
+\Function{OpenPacket}{$sk_R, pk_S, hdr, payload$}
+    \State Split \(payload\) into \(enc\) (first 32~B) and \(ct\_tag\) (remaining bytes)
+    \State Recompute \(info\) and \(aad \gets\) \Call{BuildAAD40}{$hdr$}
+    \State \(ctx \gets \text{HPKE.SetupAuthR}(enc, sk_R, info, pk_S)\)
+    \State \(plaintext \gets ctx.\text{Open}(aad, ct\_tag)\)
+    \If{Poly1305 verification fails} \Return \texttt{AUTH\_ERROR} \EndIf
+    \State \Return \(plaintext\)
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Immutable 40-Byte AAD and Relay Compatibility}
+\label{sec:sec_aad}
+Both the 49-byte \texttt{Info} context string with domain separator and the 40-byte \texttt{AAD} bind the outer packet header cryptographically to the ciphertext. Crucially, the 40-byte \texttt{AAD} covers \texttt{Version}, \texttt{Type}, \texttt{SourceNode}, \texttt{DestNode}, \texttt{MessageID}, \texttt{SenderHash}, \texttt{RecipientHash}, and \texttt{PayloadLen}, while deliberately excluding the 4~mutable per-hop bytes \texttt{Flags}, \texttt{TTL}, and \texttt{NextHopNode}. Thus, an intermediate relay can update \texttt{Flags.Relayed}, decrement \texttt{TTL}, and rewrite \texttt{NextHopNode} cleanly, yet any attacker who tries to swap a packet's sender, destination, type, or message ID causes immediate Poly1305 failure.
+
+\subsection{Threat Model and Replay Protection}
+\label{sec:sec_threats}
+\Cref{tab:threat_model} maps each practical field adversary against the concrete protocol defense built into our code.
+
+\begin{table}[H]
+    \centering
+    \caption{Security Threat Model and System Defenses}
+    \label{tab:threat_model}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Threat / Attack} & \textbf{Attack Scenario} & \textbf{Implemented Mitigation} \\
+        \hline
+        Passive RF Eavesdropping & Attacker captures 866~MHz LoRa packets with SDR. & RFC~9180 HPKE ChaCha20-Poly1305 encrypts all text and delivery receipts. \\
+        \hline
+        Compromised Relay Node & Physical theft of an intermediate or shared Heltec board. & Nodes hold zero private keys; UART logs print metadata only. \\
+        \hline
+        Message Forgery / Spoofing & Attacker injects fake \texttt{DATA} or fake \texttt{DELIVERY\_ACK}. & HPKE Auth mode requires sender's static X25519 private key. \\
+        \hline
+        Header Tampering & Relay alters \texttt{DestNode}, \texttt{MessageID}, or \texttt{Type}. & 40-byte immutable \texttt{AAD} triggers Poly1305 tag rejection. \\
+        \hline
+        Replay Attack & Attacker re-broadcasts captured ciphertext after reboot. & SQLite composite PK \texttt{peer\_hash:message\_id} rejects duplicates permanently. \\
+        \hline
+        Pairing MITM & Attacker intercepts local Wi-Fi Nearby pairing TCP stream. & Out-of-band QR scan or verbal 6-digit symmetric \gls{sas} check. \\
+        \hline
+        Unauthorized Local Wi-Fi & Rogue app sends requests to \texttt{192.168.4.1}. & WPA2 AP plus 128-bit \texttt{esp\_random} Bearer token checked in constant time. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\section{Justification for Bounded One-Hop ETX and Five-Hour Retry}
+\label{sec:design_justification}
+Two deliberate design boundaries separate this project from overly ambitious prototypes that fail in field demonstrations:
+\begin{enumerate}
+    \item Bounded one-hop ETX routing: Allowing unlimited hops on a 4-node \gls{lora} testbed invites routing loops, broadcast storms, and stale tables. Capping paths at direct or one intermediate relay limits maximum hop latency to two air frames while still overcoming any single obstructed obstacle such as a campus building. Pairing this bound with \gls{etx} and 10\% hysteresis guarantees loop-free, stable relay selection.
+    \item Five cumulative powered hours: During intermittent outages, a recipient node may be switched off for 1--3~hours. A short 60-second timeout would abandon important messages prematurely, whereas infinite retries would fill all 8 flash slots permanently. Five cumulative powered hours provides genuine delay tolerance while automatically reclaiming abandoned slots, and pausing the counter during power-off preserves fairness across battery swaps.
+\end{enumerate}
+
+\section{Frequency Selection, Modulation, and Time-on-Air Analysis}
+\label{sec:toa_analysis}
+We operate at \SI{866.0}{\mega\hertz} inside Nepal's unlicensed \SI{865}{\mega\hertz}--\SI{868}{\mega\hertz} ISM band~\cite{ntaRadioFrequencyPolicy2080}, with \SI{125.0}{\kilo\hertz} bandwidth, Coding Rate 4/5, an 8-symbol preamble, hardware CRC enabled, and \gls{sf}8. Using Semtech Application Note AN1200.22~\cite{semtechLoraDesignGuide}, packet Time-on-Air is computed from the symbol duration \(T_{\mathrm{sym}}\) and payload symbol count \(N_{\mathrm{payload}}\):
+\begin{equation}
+    T_{\mathrm{sym}} = \frac{2^{SF}}{BW}, \qquad T_{\mathrm{preamble}} = (N_{\mathrm{pre}} + 4.25)\,T_{\mathrm{sym}}
+    \label{eq:lora_tsym}
+\end{equation}
+\begin{equation}
+    N_{\mathrm{payload}} = 8 + \max\!\left(\left\lceil \frac{8 S_{\mathrm{packet}} - 4 SF + 28 + 16}{4(SF - 2 DE)} \right\rceil \cdot (CR + 4),\; 0\right)
+    \label{eq:lora_npayload}
+\end{equation}
+\begin{equation}
+    T_{\mathrm{air}} = T_{\mathrm{preamble}} + N_{\mathrm{payload}} \cdot T_{\mathrm{sym}}
+    \label{eq:lora_toa}
+\end{equation}
+where \(DE = 1\) enables low data-rate optimization for \gls{sf}11--\gls{sf}12 at \SI{125}{\kilo\hertz} and \(CR = 1\) represents coding rate \(4/5\). \Cref{fig:lora_toa} and \Cref{tab:sf_tradeoff} show why \gls{sf}8 is the optimal operating point: a 20-byte text message occupying 124~B on air takes only \SI{369}{\milli\second}, and a maximum 100-byte message occupying 204~B on air takes \SI{574}{\milli\second}---more than 12 times faster than the \SI{7.38}{\second} airtime of \gls{sf}12 while keeping \SI{-126}{dBm} receiver sensitivity.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig_lora_toa_plot.png}
+    \caption{LoRa Time-on-Air vs.\ text message length across SF7--SF12.}
+    \label{fig:lora_toa}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{LoRa Spreading Factor Trade-Off at BW = 125~kHz, CR = 4/5 for a 204-Byte Max DATA Frame}
+    \label{tab:sf_tradeoff}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|c|c|c|c|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{SF} & \textbf{Sensitivity} & \textbf{20~B Text} & \textbf{100~B Text} & \textbf{Assessment} \\
+        \hline
+        SF7 & \SI{-123}{dBm} & 210~ms & 323~ms & Fastest, slightly lower urban margin. \\
+        \hline
+        SF8 & \SI{-126}{dBm} & 369~ms & 574~ms & Selected balance: under 0.6~s air time, strong NLOS margin. \\
+        \hline
+        SF9 & \SI{-129}{dBm} & 656~ms & 1.03~s & Good range, nearly double collision window. \\
+        \hline
+        SF10 & \SI{-132}{dBm} & 1.19~s & 1.85~s & Slow interactive ACK turnaround. \\
+        \hline
+        SF11 & \SI{-134.5}{dBm} & 2.63~s & 4.10~s & High airtime; heavy contention risk. \\
+        \hline
+        SF12 & \SI{-137}{dBm} & 4.76~s & 7.38~s & Impractical for interactive mesh chat. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Because 44-byte outer framing, 48-byte \gls{hpke} overhead, and 12-byte inner envelope metadata contribute a fixed 104~bytes per \texttt{DATA} message, the protocol overhead ratio \(O_{\mathrm{protocol}} = 104 / (S_{\mathrm{plain}} + 104)\) drops steadily as message length increases, reaching \SI{51.0}{\percent} overhead and \SI{49.0}{\percent} useful payload efficiency at the 100-byte text limit.

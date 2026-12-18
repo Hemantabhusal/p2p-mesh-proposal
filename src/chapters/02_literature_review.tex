@@ -1,60 +1,71 @@
 \chapter{LITERATURE REVIEW}
+\label{chap:lit_review}
 
-The proposed system is based on wireless mesh communication, LoRa networking, offline message delivery, end-to-end encryption, and route recovery. This chapter reviews the technical ideas that directly support the project design.
+This system builds on wireless mesh communication, LoRa radio transport, store-and-forward messaging, end-to-end encryption, link-quality routing, and local peer discovery. The sections below review the technical ideas and standards behind the design and our codebase changes.
 
 \section{Wireless Mesh Communication}
+\label{sec:lit_mesh}
+Wireless mesh nodes act as both end devices and forwarding devices. Packets can keep moving across nearby stations even when cellular service or internet links go down. A node either sends a packet straight to the destination or forwards it through a neighbor when direct reception fails. To do this cleanly, each node needs neighbor awareness, a next-hop choice, and duplicate filtering.
 
-Wireless mesh communication allows nodes to act as both end devices and forwarding devices. This is useful for offline messaging because packets can still move between nearby nodes when internet or cellular service is unavailable. In a decentralized network, a node may deliver a packet directly to the destination or forward it through another node when direct communication is not possible. A mesh node therefore needs at least three basic functions: neighbor awareness, forwarding decision, and duplicate packet filtering.
-
-Routing is a major issue in such networks. Ad hoc routing protocols such as AODV describe route requests, route replies, route errors, sequence numbers, and next-hop forwarding for mobile wireless nodes \cite{aodvRfc3561}. These mechanisms show why routing state, duplicate suppression, and route error handling are necessary even in a small decentralized network. This project applies those ideas within a bounded one-relay design. Nodes discover eligible paths, compare recent link observations, and repair a route when the selected path becomes unavailable.
+Ad hoc protocols such as \gls{aodv} defined in RFC~3561~\cite{aodvRfc3561} use route requests, route replies, route errors, sequence numbers, and next-hop tables to find paths on demand. Discovering routes only when needed fits sparse text traffic far better than periodic flooding because the radio stays quiet when idle. This project uses those on-demand ideas inside a bounded one-relay limit. Nodes compare recent direct and one-hop paths instead of flooding packets across an open network.
 
 \section{LoRa and Low-Power Long-Range Communication}
+\label{sec:lit_lora}
+LoRa is a low-power wide-area radio modulation built by Semtech for small packets and long range~\cite{semtechLoraDesignGuide}. It uses \gls{css} modulation, where spreading factor, bandwidth, coding rate, and payload size set the data rate and packet airtime. At \gls{sf}8 and \SI{125}{\kilo\hertz} bandwidth, the Semtech SX1262 transceiver reaches \SI{-126}{dBm} receive sensitivity~\cite{semtechSx1262Product}. That suits short text messages across campus buildings or open terrain, though it is too slow for voice or media.
 
-LoRa is a low-power wide-area radio technology intended for long-range communication with small packet sizes and low data rates. Semtech describes LoRa as a modulation technique designed for long-range, low-power wireless communication \cite{semtechLoraDesignGuide}. LoRa uses chirp spread spectrum modulation, where spreading factor, bandwidth, coding rate, and payload length affect airtime and effective data rate. These characteristics make LoRa suitable for short text and event-message delivery rather than high-bandwidth communication.
+In Nepal, the \gls{nta} Radio Frequency Policy 2080 opens the \SI{865}{\mega\hertz}--\SI{868}{\mega\hertz} band for unlicensed short-range radio use~\cite{ntaRadioFrequencyPolicy2080}. Running raw peer-to-peer LoRa at \SI{866.0}{\mega\hertz} lets nodes talk directly without LoRaWAN gateways or internet servers. \Cref{tab:wireless_technology_comparison} summarizes how common wireless options compare for offline messaging.
 
 \begin{table}[H]
     \centering
-    \caption{Comparison of wireless technologies for offline messaging}
+    \caption{Comparison of Wireless Technologies for Offline Messaging}
     \label{tab:wireless_technology_comparison}
+    \small
     \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}X|}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.16\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.16\textwidth}|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Technology} & \textbf{Typical Range} & \textbf{Data Rate} & \textbf{Suitability for Offline Messaging} \\
         \hline
-        Wi-Fi & Short to medium & High & Suitable for local client-to-node communication, but less suitable for long-range node-to-node communication. \\
+        Wi-Fi & Short to medium & High & Suitable for local client-to-node access and local pairing, but limited for long-range outdoor node links. \\
         \hline
-        Bluetooth & Short & Low to medium & Useful for nearby device links, but limited for wider area peer-to-peer communication. \\
+        Bluetooth & Short & Low to medium & Useful for nearby device links, but too limited in range for wider peer-to-peer communication. \\
         \hline
-        Cellular & Wide area & Medium to high & Depends on operator infrastructure, so it does not satisfy fully offline operation. \\
+        Cellular & Wide area & Medium to high & Depends on operator towers and power grids, so it cannot work fully offline. \\
         \hline
-        LoRa & Long range & Low & Suitable for low-bandwidth offline text and event messaging over longer distances. \\
+        LoRa & Long range & Low & Suitable for low-bandwidth offline text messaging over longer distances when packet size stays small. \\
         \hline
     \end{tabularx}
 \end{table}
 
-LoRa also creates design constraints. Compared to Wi-Fi, it has lower throughput and longer packet airtime. Packet headers, acknowledgements, relay attempts, and encrypted payload size must stay within a practical LoRa packet budget. The selected node hardware combines a Wi-Fi-capable ESP32-S3 microcontroller with an SX1262 LoRa transceiver \cite{heltecWifiLora32V3,espressifEsp32S3Datasheet,semtechSx1262Product}. This supports the client-assisted architecture, where local clients connect over Wi-Fi and node-to-node communication uses LoRa.
+LoRa links are half-duplex and have long packet airtime compared to Wi-Fi, so headers, retries, and encrypted payloads must stay inside a tight packet budget. Each node uses a Heltec WiFi LoRa 32 V3 board, which combines an ESP32-S3 microcontroller, an SX1262 LoRa transceiver, 2.4~GHz Wi-Fi, and an onboard SSD1306 OLED screen~\cite{heltecWifiLora32V3,espressifEsp32S3Datasheet,semtechSx1262Product}. User devices connect to their nearest board over local Wi-Fi, and the boards exchange compact packets over LoRa.
 
 \section{Offline and Store-and-Forward Messaging}
+\label{sec:lit_dtn}
+Offline messaging has to work when the receiving user is out of range or disconnected. Store-and-forward networking handles this by holding packets on intermediate nodes until forwarding succeeds. \gls{dtn} under RFC~4838~\cite{dtnArchitecture} applies this model when continuous end-to-end links cannot be assumed, and the same idea fits a LoRa chat network where phones disconnect from their local node.
 
-Offline communication systems must handle cases where the destination is not immediately reachable. Store-and-forward networking allows an intermediate system to hold a message until forwarding becomes possible. Delay-tolerant networking uses this idea where continuous end-to-end connectivity cannot be assumed \cite{dtnArchitecture}. The same idea is useful in a LoRa messaging system because a receiving user may be temporarily disconnected from the local node.
+In this system, the client encrypts each message before submitting it to its local node. The source node keeps the ciphertext in an 8-slot durable queue and retries transmission on its own, even if the user closes the client app. When a packet reaches the destination node while the recipient is offline, that node holds it in a 12-slot encrypted mailbox with at most 8 slots per user until the client reconnects and decrypts it locally. Neither node ever reads the plaintext.
 
-In the proposed system, the client encrypts each message before submitting it to the local node. The sender-side node then keeps the ciphertext in a bounded delivery queue and retries it when a direct or relay path is available. If the packet reaches the destination node while its client is disconnected, that node keeps it in an encrypted mailbox. The receiving client can retrieve and decrypt the packet after reconnecting, without requiring either node to access the plaintext.
-
-The queueing method can be represented as a small state machine with states such as pending, transmitted, acknowledged, retry, and expired. A node-side record includes the encrypted packet, destination, retry count, next retry time, and delivery deadline. The sender node retains the record until delivery is acknowledged or its expiry rule is reached. The client still keeps the permanent chat history and displays the latest delivery state, while bounded storage prevents the embedded queue from growing without control.
+Our firmware extends basic RAM queueing so messages survive power loss. Each queue change writes a Version~2 snapshot with an IEEE CRC-32 checksum to a temporary LittleFS file, flushes it, and swaps it in via atomic rename, guarded by a \gls{nvs} flag so mount errors never auto-format stored messages. Retries follow fast exponential backoff from 1 to 30~s and then a 5-minute cadence up to 5 cumulative powered hours, tracked with wraparound-safe 32-bit timers so power cuts pause the clock rather than dropping messages. A hop-level \texttt{CUSTODY\_ACK} stops radio retries only, while an encrypted \texttt{DELIVERY\_ACK} from the recipient client marks the chat message delivered.
 
 \section{End-to-End Encryption in Constrained Networks}
+\label{sec:lit_e2ee}
+End-to-end encryption keeps message content readable only by the two endpoint clients, even though packets pass through relays and wait in node mailboxes. Earlier offline messengers such as Bridgefy relied on custom cryptographic designs that failed under audit at USENIX Security 2022, exposing spoofing, replay, and tracking flaws~\cite{breakingBridgefyAgain}. Interactive handshake protocols such as TLS or multi-round Noise handshakes~\cite{noiseProtocol} also fit poorly here because an offline receiver may stay unreachable for hours.
 
-End-to-end encryption keeps message content readable only by the endpoint clients. This matters because a LoRa packet may pass through a relay or remain in a node mailbox. The project uses authenticated HPKE with X25519, HKDF-SHA-256, and ChaCha20-Poly1305 \cite{rfc7748,rfc9180,rfc8439}. Each client owns a persistent X25519 identity. Its public key and derived user hash can be exchanged through a QR contact card, while the private key remains in the local client profile.
+To avoid both problems, the project uses authenticated \gls{hpke} specified in RFC~9180~\cite{rfc9180} through Cloudflare CIRCL~\cite{cloudflareCircl}, combining X25519 key agreement from RFC~7748~\cite{rfc7748}, HKDF-SHA256, and ChaCha20-Poly1305 AEAD from RFC~8439 and RFC~5116~\cite{rfc8439,rfc5116}. Each client holds a persistent X25519 private key in its local profile and shares only its public key and derived 8-byte user hash.
 
-The HPKE payload carries a fresh 32-byte encapsulated key followed by ciphertext and a 16-byte authentication tag. Its nonce is derived by the HPKE context and does not need a separate packet field. Endpoint identities and other immutable header values are authenticated as associated data, while the next hop, time-to-live, and relay flags remain mutable for forwarding. Replay handling therefore relies on the message identifier and duplicate records rather than an explicit transmitted counter. This layout keeps the cryptographic boundary clear and leaves the nodes free to route ciphertext without access to the message.
+Each sealed packet adds 48~bytes of cryptographic overhead consisting of a fresh 32-byte encapsulated key and a 16-byte authentication tag alongside the ciphertext. The HPKE context derives the nonce automatically, so no nonce field is sent on air. Immutable fields of the 44-byte outer header are bound as 40-byte associated data, while flags, time-to-live, and next hop stay mutable so relays can forward packets without breaking verification. The receiving client blocks replays across restarts with a composite SQLite primary key on peer hash and message identifier.
 
 \section{Routing and Route Recovery in Mesh Networks}
-
-Routing decides how packets move from a source node to a destination node. Minimum hop count is simple, but it does not distinguish a reliable link from another link that needs repeated transmission. Expected Transmission Count (ETX) addresses this by estimating the number of attempts required for successful delivery \cite{deCoutoEtx2003}. From recent transmission and acknowledgement observations, the project uses:
-
+\label{sec:lit_etx}
+Routing decides how packets move from source to destination. Minimum hop count is simple, but it treats a lossy direct link the same as a clean one. \gls{etx} fixes this by estimating how many transmission attempts a link needs for one successful delivery~\cite{deCoutoEtx2003}. From recent transmission counts \(N_{\mathrm{tx},x,y}\) and acknowledgement counts \(N_{\mathrm{ack},x,y}\), link cost is:
 \begin{equation}
     ETX_{x,y} = \frac{N_{\mathrm{tx},x,y}}{N_{\mathrm{ack},x,y}}
     \label{eq:link_etx}
 \end{equation}
 
-The cost of a path is the sum of its link ETX values. A source therefore compares its direct path with each complete source--relay--destination path instead of permanently assigning primary and backup relays. Compact HELLO packets maintain neighbour freshness, while bounded route requests collect candidate information only when a fresh route is unavailable. RSSI and SNR help with initial link validation and diagnostics, but acknowledgement history drives steady-state selection. Because all four nodes initially share one radio profile, ETX is sufficient; airtime-weighted ETT can be introduced later if individual links use different spreading factors.
+Path cost is the sum of its link \gls{etx} values, so a source node compares its direct path against each source--relay--destination candidate instead of hard-coding a fixed backup. Compact \texttt{HELLO} packets keep neighbor records fresh, while bounded route requests gather candidates only when the current route fails. Our host-tested routing module rejects stale link observations and requires a 10\% cost improvement before switching paths so links do not flap. Because all four nodes share one SF8 radio profile, \gls{etx} reflects relative airtime cost directly; airtime-weighted ETT can be added later if mixed spreading factors are used.
+
+\section{Channel Access and Local Peer Discovery}
+\label{sec:lit_access_discovery}
+Half-duplex SX1262 radios cannot listen while transmitting, so blind transmissions collide with active LoRa preambles. Before sending any frame, the firmware runs hardware \gls{cad} through RadioLib~\cite{radiolibDocs} for up to three scans with 30--120~ms random backoff, reducing collisions without shared clocks.
+
+Contact setup and locator updates also changed in our latest implementation. Alongside offline QR contact cards, users on the same local Wi-Fi network can pair via \gls{mdns} under RFC~6762~\cite{mdnsRfc6762} using a direct TCP handshake and a spoken 6-digit \gls{sas} check to catch local tampering while spending zero LoRa airtime. Peer node IDs are then learned automatically from the pairing handshake, from verified incoming packets, or from RAM-only LoRa discovery beacons checked with SHA-256. Writing the client in Go with Fyne~\cite{fyneToolkit} and pure-Go SQLite lets the same codebase run on desktop, Android, and iOS devices.

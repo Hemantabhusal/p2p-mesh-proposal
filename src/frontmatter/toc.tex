@@ -1,6 +1,7 @@
 \renewcommand{\contentsname}{TABLE OF CONTENTS}
 \renewcommand{\listfigurename}{LIST OF FIGURES}
 \renewcommand{\listtablename}{LIST OF TABLES}
+\renewcommand{\listalgorithmname}{LIST OF ALGORITHMS}
 
 \tableofcontents
 \clearpage
@@ -12,45 +13,88 @@
 \clearpage
 
 \phantomsection
+\addcontentsline{toc}{chapter}{LIST OF ALGORITHMS}
+\listofalgorithms
+\clearpage
+
+\phantomsection
 \addcontentsline{toc}{chapter}{LIST OF SYMBOLS}
 \chapter*{LIST OF SYMBOLS}
-\begin{tabularx}{\textwidth}{@{}p{0.25\textwidth}X@{}}
-    \(G_{\mathrm{delivered}}\) & Delivered application-level goodput \\
-    \(ETX_{x,y}\) & Expected transmission count for the link from node \(x\) to node \(y\) \\
-    \(L_{\mathrm{e2e}}\) & End-to-end message latency \\
-    \(N_{\mathrm{delivered}}\) & Number of packets or messages delivered successfully \\
+\begin{tabularx}{\textwidth}{@{}p{0.24\textwidth}X@{}}
+    \(BW\) & LoRa channel bandwidth (\si{\kilo\hertz}) \\
+    \(CR\) & Forward error correction coding rate (\eg \(4/5\)) \\
+    \(d\) & Propagation distance between two LoRa nodes (\si{\meter}) \\
+    \(ETX_{x,y}\) & Expected transmission count on direct link from node \(x\) to node \(y\) \\
+    \(f_c\) & Radio carrier frequency (\SI{866.0}{\mega\hertz}) \\
+    \(FSPL\) & Free-space path loss (\si{\decibel}) \\
+    \(G_{\mathrm{delivered}}\) & Delivered application-level goodput (\si{bytes/\second}) \\
+    \(G_{\mathrm{tx}}, G_{\mathrm{rx}}\) & Transmit and receive antenna gains (\si{dBi}) \\
+    \(L_{\mathrm{e2e}}\) & End-to-end message delivery latency (\si{\second}) \\
+    \(m_{\mathrm{sw}}\) & ETX route-switching hysteresis margin (\eg \(0.10\)) \\
+    \(n\) & Path-loss exponent for propagation environment \\
+    \(N_{\mathrm{delivered}}\) & Number of authenticated messages delivered successfully \\
     \(N_{\mathrm{sent}}\) & Total number of sent packets or messages \\
     \(O_{\mathrm{protocol}}\) & Protocol overhead ratio \\
+    \(P_{\mathrm{tx}}, P_{\mathrm{rx}}\) & Transmit power and estimated received signal power (\si{dBm}) \\
     \(PDR\) & Packet delivery ratio \\
-    \(R_{\mathrm{eff}}\) & Effective useful LoRa data rate \\
-    \(S_{\mathrm{packet}}\) & Total transmitted packet size \\
-    \(S_{\mathrm{plain}}\) & Usable plaintext content size \\
-    \(T_{\mathrm{recovery}}\) & System recovery time after route failure \\
+    \(S_{\mathrm{packet}}\) & Total transmitted wire packet size (\si{bytes}) \\
+    \(S_{\mathrm{plain}}\) & Usable UTF-8 plaintext body size (\si{bytes}) \\
+    \(SF\) & LoRa spreading factor (\(7 \le SF \le 12\)) \\
+    \(T_{\mathrm{air}}\) & LoRa packet Time-on-Air (\si{\milli\second}) \\
+    \(T_{\mathrm{recovery}}\) & Route recovery time after relay failure (\si{\second}) \\
+    \(T_{\mathrm{sym}}\) & Duration of a single LoRa chirp symbol (\si{\milli\second}) \\
 \end{tabularx}
 \clearpage
 
 \phantomsection
 \addcontentsline{toc}{chapter}{LIST OF ABBREVIATIONS}
 \chapter*{LIST OF ABBREVIATIONS}
-\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}X@{}}
+\begin{longtable}{@{}p{0.18\textwidth}p{0.78\textwidth}@{}}
     ACK & Acknowledgement \\
     AEAD & Authenticated Encryption with Associated Data \\
-    API & Application Programming Interface \\
+    AODV & Ad hoc On-Demand Distance Vector \\
     AP & Access Point \\
+    API & Application Programming Interface \\
+    BW & Bandwidth \\
     CAD & Channel Activity Detection \\
+    CR & Coding Rate \\
+    CRC & Cyclic Redundancy Check \\
+    CSS & Chirp Spread Spectrum \\
+    DTN & Delay-Tolerant Networking \\
     E2EE & End-to-End Encryption \\
-    ESP32 & Espressif 32-bit Microcontroller \\
     ETX & Expected Transmission Count \\
+    FSPL & Free-Space Path Loss \\
+    GPIO & General-Purpose Input/Output \\
     GUI & Graphical User Interface \\
     HKDF & HMAC-based Key Derivation Function \\
     HPKE & Hybrid Public Key Encryption \\
     HTTP & Hypertext Transfer Protocol \\
+    I2C & Inter-Integrated Circuit \\
+    ISR & Interrupt Service Routine \\
+    KEM & Key Encapsulation Mechanism \\
     LBT & Listen Before Talk \\
     LoRa & Long Range \\
     LoRaWAN & Long Range Wide Area Network \\
+    MAC & Medium Access Control \\
+    mDNS & Multicast Domain Name System \\
+    MITM & Man-in-the-Middle \\
     NACK & Negative Acknowledgement \\
+    NLOS & Non-Line-of-Sight \\
+    NTA & Nepal Telecommunications Authority \\
+    NVS & Non-Volatile Storage \\
+    OLED & Organic Light-Emitting Diode \\
     PDR & Packet Delivery Ratio \\
-    RSSI & Received Signal Strength Indicator \\
-    SNR & Signal-to-Noise Ratio \\
     QR & Quick Response \\
-\end{tabularx}
+    RF & Radio Frequency \\
+    RSSI & Received Signal Strength Indicator \\
+    SAS & Short Authentication String \\
+    SF & Spreading Factor \\
+    SNR & Signal-to-Noise Ratio \\
+    SPI & Serial Peripheral Interface \\
+    TCXO & Temperature Compensated Crystal Oscillator \\
+    ToA & Time-on-Air \\
+    TTL & Time-to-Live \\
+    UART & Universal Asynchronous Receiver-Transmitter \\
+    UTF-8 & 8-bit Unicode Transformation Format \\
+    UUID & Universally Unique Identifier \\
+\end{longtable}

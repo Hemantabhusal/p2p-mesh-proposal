@@ -1,4 +1,4 @@
-# LaTeX build files
+# LaTeX build artifacts
 build/
 *.aux
 *.log
@@ -11,3 +11,5 @@ build/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+.DS_Store
+__pycache__/
