@@ -368,8 +368,8 @@ def main():
             continue
         txt = fp.read_text(encoding='utf-8')
         st = estimate_chapter_pages(fp, txt)
-        # Special case: 08_appendices.tex has 6 separate \chapter commands (Appendix A..F), estimate each!
-        if fp.name == "08_appendices.tex":
+        # Special case: appendices file may contain multiple \chapter commands, estimate each!
+        if "appendices" in fp.name:
             parts = re.split(r'(?=\\chapter\{)', strip_comments(txt))
             app_pages = 0
             for pt in parts:
