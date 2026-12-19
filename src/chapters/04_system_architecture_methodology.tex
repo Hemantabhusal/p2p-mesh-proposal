@@ -557,7 +557,38 @@ Two deliberate design boundaries separate this project from overly ambitious pro
 
 \section{Frequency Selection, Modulation, and Time-on-Air Analysis}
 \label{sec:toa_analysis}
-We operate at \SI{866.0}{\mega\hertz} inside Nepal's unlicensed \SI{865}{\mega\hertz}--\SI{868}{\mega\hertz} ISM band~\cite{ntaRadioFrequencyPolicy2080}, with \SI{125.0}{\kilo\hertz} bandwidth, Coding Rate 4/5, an 8-symbol preamble, hardware CRC enabled, and \gls{sf}8. Using Semtech Application Note AN1200.22~\cite{semtechLoraDesignGuide}, packet Time-on-Air is computed from the symbol duration \(T_{\mathrm{sym}}\) and payload symbol count \(N_{\mathrm{payload}}\):
+We operate at \SI{866.0}{\mega\hertz} inside Nepal's unlicensed \SI{865}{\mega\hertz}--\SI{868}{\mega\hertz} ISM band~\cite{ntaRadioFrequencyPolicy2080}, with \SI{125.0}{\kilo\hertz} bandwidth, Coding Rate 4/5, an 8-symbol preamble, hardware CRC enabled, and \gls{sf}8. \Cref{tab:app_rf} lists the locked physical-layer radio configuration defined in \texttt{firmware/include/mesh/config.hpp}.
+
+\begin{table}[H]
+    \centering
+    \caption{Locked LoRa RF Physical-Layer Configuration in \texttt{config.hpp}}
+    \label{tab:app_rf}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{RF Parameter} & \textbf{Configured Value} & \textbf{Regulatory / Engineering Rationale} \\
+        \hline
+        Carrier Frequency & \SI{866.0}{\mega\hertz} & Within Nepal NTA unlicensed 865--868~MHz band~\cite{ntaRadioFrequencyPolicy2080}. \\
+        \hline
+        Channel Bandwidth & \SI{125.0}{\kilo\hertz} & Standard narrowband LoRa channel with strong SNR gain. \\
+        \hline
+        Spreading Factor & \gls{sf}8 & Balances \SI{-126}{dBm} sensitivity with \SI{574}{\milli\second} max ToA. \\
+        \hline
+        Coding Rate & 4/5, \texttt{CR=5} & Forward error correction with minimal airtime overhead. \\
+        \hline
+        Transmit Power & \SI{+15}{dBm} & Reliable campus coverage within unlicensed power limits. \\
+        \hline
+        Preamble / CRC & 8 symbols / Hardware ON & Fast synchronization with hardware bit-error filtering. \\
+        \hline
+        TCXO Voltage & \SI{1.6}{\volt} & Stabilizes carrier frequency across ambient temperatures. \\
+        \hline
+        Channel Access & 3\(\times\) CAD, 30--120~ms & Listen-Before-Talk collision avoidance before every TX. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Using Semtech Application Note AN1200.22~\cite{semtechLoraDesignGuide}, packet Time-on-Air is computed from the symbol duration \(T_{\mathrm{sym}}\) and payload symbol count \(N_{\mathrm{payload}}\):
 \begin{equation}
     T_{\mathrm{sym}} = \frac{2^{SF}}{BW}, \qquad T_{\mathrm{preamble}} = (N_{\mathrm{pre}} + 4.25)\,T_{\mathrm{sym}}
     \label{eq:lora_tsym}

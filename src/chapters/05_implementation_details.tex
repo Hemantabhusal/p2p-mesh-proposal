@@ -29,7 +29,7 @@ To avoid bus contention between the SX1262 transceiver, the SSD1306 display, the
 
 \subsection{SPI and Software I2C Pin Interfacing}
 \label{sec:impl_hw_wiring}
-\Cref{fig:spi_oled_wiring} maps the exact ESP32-S3 GPIOs driven by firmware. The SX1262 radio uses SPI lines \texttt{GPIO8}--\texttt{GPIO11} along with \texttt{GPIO12} for reset, \texttt{GPIO13} for busy wait, and \texttt{GPIO14} for the \texttt{DIO1} receive interrupt, mapped as \texttt{DIO0} in the PlatformIO Heltec board definition. The OLED display runs over U8g2 software \gls{i2c} on \texttt{GPIO17} as SDA and \texttt{GPIO18} as SCL, with hardware reset on \texttt{GPIO21}.
+\Cref{fig:spi_oled_wiring} and \Cref{tab:app_pins} map the exact ESP32-S3 GPIOs driven by firmware. The SX1262 radio uses SPI lines \texttt{GPIO8}--\texttt{GPIO11} along with \texttt{GPIO12} for reset, \texttt{GPIO13} for busy wait, and \texttt{GPIO14} for the \texttt{DIO1} receive interrupt, mapped as \texttt{DIO0} in the PlatformIO Heltec board definition. The OLED display runs over U8g2 software \gls{i2c} on \texttt{GPIO17} as SDA and \texttt{GPIO18} as SCL, with hardware reset on \texttt{GPIO21}.
 
 \begin{figure}[H]
     \centering
@@ -37,6 +37,45 @@ To avoid bus contention between the SX1262 transceiver, the SSD1306 display, the
     \caption{Verified ESP32-S3 to SX1262 SPI, SSD1306 OLED SW-I2C, button, and UART0 interfacing diagram.}
     \label{fig:spi_oled_wiring}
 \end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Heltec WiFi LoRa 32 V3 Verified GPIO Pin Mapping}
+    \label{tab:app_pins}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.16\textwidth}|>{\raggedright\arraybackslash}p{0.19\textwidth}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Peripheral} & \textbf{Signal} & \textbf{ESP32-S3 GPIO} & \textbf{Direction / Firmware Function} \\
+        \hline
+        SX1262 LoRa & NSS / CS & \texttt{GPIO8} & Output; SPI chip select for RadioLib. \\
+        \hline
+        SX1262 LoRa & SCK & \texttt{GPIO9} & Output; SPI clock line. \\
+        \hline
+        SX1262 LoRa & MOSI & \texttt{GPIO10} & Output; SPI master-out data line. \\
+        \hline
+        SX1262 LoRa & MISO & \texttt{GPIO11} & Input; SPI master-in data line. \\
+        \hline
+        SX1262 LoRa & NRST & \texttt{GPIO12} & Output; hardware transceiver reset. \\
+        \hline
+        SX1262 LoRa & BUSY & \texttt{GPIO13} & Input; transceiver busy handshake line. \\
+        \hline
+        SX1262 LoRa & DIO1 / IRQ & \texttt{GPIO14} & Input; RX-done interrupt trigger, aliased as \texttt{DIO0}. \\
+        \hline
+        SSD1306 OLED & SDA & \texttt{GPIO17} & Bidirectional; U8g2 software I2C data. \\
+        \hline
+        SSD1306 OLED & SCL & \texttt{GPIO18} & Output; U8g2 software I2C clock. \\
+        \hline
+        SSD1306 OLED & OLED\_RST & \texttt{GPIO21} & Output; display reset pulse at boot. \\
+        \hline
+        Power Switch & Vext\_Ctrl & \texttt{GPIO36} & Active-LOW output; powers OLED 3.3~V rail. \\
+        \hline
+        User Button & PRG & \texttt{GPIO0} & \texttt{INPUT\_PULLUP}; cycles OLED pages with 250~ms debounce. \\
+        \hline
+        CP2102 UART & U0TXD / U0RXD & \texttt{GPIO43} / \texttt{GPIO44} & Serial flashing and 115200~bps metadata logs. \\
+        \hline
+    \end{tabularx}
+\end{table}
 
 \subsection{Onboard SSD1306 OLED Status Pages}
 \label{sec:impl_hw_oled}
@@ -97,7 +136,46 @@ struct Header {
 
 \subsection{Local HTTP API v2 and Bearer Session Authentication}
 \label{sec:impl_fw_http}
-\texttt{local\_api.cpp} and \texttt{local\_api\_state.cpp} expose 13 HTTP endpoints on \texttt{192.168.4.1:80}, specified in full in Appendix~D. Up to three clients, controlled by \texttt{kMaximumRegisteredClients = 3}, may register simultaneously via \texttt{POST /v1/register}, receiving a fresh 128-bit hexadecimal Bearer token generated from the ESP32-S3 hardware random generator \texttt{esp\_random}. Every protected endpoint validates the \texttt{Authorization: Bearer} header using constant-time byte comparison. Inbound reads through \texttt{GET /v1/pull} return at most 4 packets per batch and are strictly non-destructive; packets stay persisted in LittleFS until the client sends \texttt{POST /v1/pull/ack}.
+\texttt{local\_api.cpp} and \texttt{local\_api\_state.cpp} expose 13 lightweight JSON/HTTP REST endpoints on \texttt{http://192.168.4.1:80} over the node's local WPA2 SoftAP, documented in full in \Cref{tab:app_http_api}. Up to three clients, controlled by \texttt{kMaximumRegisteredClients = 3}, may register simultaneously via \texttt{POST /v1/register}, receiving a fresh 128-bit hexadecimal Bearer token generated from the ESP32-S3 hardware random generator \texttt{esp\_random}. Every protected endpoint validates the \texttt{Authorization: Bearer} header using constant-time byte comparison. Inbound reads through \texttt{GET /v1/pull} return at most 4 packets per batch and are strictly non-destructive; packets stay persisted in LittleFS until the client sends \texttt{POST /v1/pull/ack}.
+
+\begin{table}[H]
+    \centering
+    \caption{Complete Local Node HTTP API Version~2 Endpoint Specification}
+    \label{tab:app_http_api}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{0.33\textwidth}|c|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Method} & \textbf{Endpoint Path} & \textbf{Auth} & \textbf{Purpose and Response Semantics} \\
+        \hline
+        \texttt{GET} & \texttt{/v1/status} & Public & Returns node ID, firmware \texttt{0.6.0-dev}, API \texttt{v2}, RF profile, queue/client counts. \\
+        \hline
+        \texttt{POST} & \texttt{/v1/register} & Public & Registers up to 3 client sessions and issues a 128-bit \texttt{esp\_random} Bearer token. \\
+        \hline
+        \texttt{POST} & \texttt{/v1/send} & Bearer & Persists ciphertext packet atomically in LittleFS; returns HTTP~202 \texttt{accepted\_durable}. \\
+        \hline
+        \texttt{GET} & \texttt{/v1/pull} & Bearer & Non-destructive read of up to 4 durable inbound packets for caller's \texttt{UserHash}. \\
+        \hline
+        \texttt{POST} & \texttt{/v1/pull/ack} & Bearer & Permanently deletes acknowledged inbound packet IDs from LittleFS mailbox. \\
+        \hline
+        \texttt{GET} & \texttt{/v1/outbox} & Bearer & Reports live retry count, custody state, and expiry status for sender's queued messages. \\
+        \hline
+        \texttt{POST} & \texttt{/v1/outbox/ack} & Bearer & Clears acknowledged terminal outbox status entries after client records them. \\
+        \hline
+        \texttt{POST} & \texttt{/v1/delivery/confirm} & Bearer & Signals node that sender client verified an encrypted \texttt{DELIVERY\_ACK} for a message. \\
+        \hline
+        \texttt{POST} & \texttt{/v1/discovery/announce} & Bearer & Schedules RAM-only \texttt{CONTACT\_ANNOUNCE} LoRa broadcast for 3 repeats at TTL~1. \\
+        \hline
+        \texttt{GET} & \texttt{/v1/discovery/peers} & Bearer & Lists SHA-256-verified nearby peers cached in RAM from LoRa discovery beacons. \\
+        \hline
+        \texttt{POST} & \texttt{/v1/discovery/accept} & Bearer & Schedules RAM-only unicast \texttt{CONTACT\_ACCEPT} reply for 2 repeats at TTL~1. \\
+        \hline
+        \texttt{GET} & \texttt{/v1/discovery/accepts} & Bearer & Polls incoming \texttt{CONTACT\_ACCEPT} replies learned over LoRa. \\
+        \hline
+        \texttt{POST} & \texttt{/v1/discovery/clear} & Bearer & Clears ephemeral RAM discovery caches manually on user request. \\
+        \hline
+    \end{tabularx}
+\end{table}
 
 \subsection{Atomic LittleFS Version 2 Snapshot Engine}
 \label{sec:impl_fw_littlefs}
@@ -317,6 +395,25 @@ The HTTP transport in \texttt{internal/client} sets \texttt{DisableKeepAlives = 
 \label{sec:impl_client_mobile}
 The GUI adapts cleanly between a two-pane desktop view and a two-screen mobile navigation view. On Android, a custom \texttt{touchSendButton} triggers message submission on \texttt{TouchDown} so the soft keyboard does not swallow taps, \texttt{AndroidManifest.xml} declares multicast and Wi-Fi permissions, and a UDP route probe paired with \texttt{RegisterProxy} fixes Android \gls{mdns} discovery. On iOS, \texttt{client/scripts/patch\_ios\_plist.sh} injects local-network and Bonjour \texttt{\_meshnearby.\_tcp} usage keys into \texttt{Info.plist}.
 
-\section{Automated Verification}
+\section{Build, Flash, and Automated Verification}
 \label{sec:impl_verification}
-Every implemented protocol layer is backed by automated host tests invoked through \texttt{make verify}, covering Go unit and integration tests, \texttt{go vet}, three C++17 native test suites---\texttt{protocol\_codec\_test}, \texttt{routing\_test}, and \texttt{local\_api\_state\_test}---and a full ESP32-S3 PlatformIO build.
+Every implemented protocol layer is backed by automated host tests and reproducible build targets through the repository \texttt{Makefile} in \texttt{mesh\_code}. Running \texttt{make verify} executes all Go unit and integration tests, \texttt{go vet}, three C++17 native test suites---\texttt{protocol\_codec\_test}, \texttt{routing\_test}, and \texttt{local\_api\_state\_test}---and a full ESP32-S3 PlatformIO build. \Cref{lst:build_cmds} lists the complete build, flashing, diagnostic, and cross-platform packaging commands.
+
+\begin{lstlisting}[language=bash, caption={Reproducible verification, firmware flashing, and client packaging commands in \texttt{mesh\_code/Makefile}.}, label={lst:build_cmds}]
+# 1. Run full automated verification (Go tests, vet, C++17 suites, PIO)
+make verify
+
+# 2. Flash Heltec WiFi LoRa 32 V3 hardware boards with unique node IDs
+make firmware-upload NODE=node_a PORT=/dev/ttyUSB0
+make firmware-upload NODE=node_b PORT=/dev/ttyUSB1
+
+# 3. Monitor metadata-only serial diagnostics at 115200 bps
+make firmware-monitor PORT=/dev/ttyUSB0
+
+# 4. Run cross-platform desktop GUI client (Linux / macOS / Windows)
+make gui
+
+# 5. Package mobile clients for Android (arm64) and iOS (with Info.plist patch)
+make android
+make ios
+\end{lstlisting}
