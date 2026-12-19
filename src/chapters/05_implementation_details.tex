@@ -12,7 +12,7 @@ Each node combines the Heltec WiFi LoRa 32 V3 PCB with an external \SI{868}{\meg
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.72\textwidth]{assets/diagrams/hardware_image.jpg}
-    \caption{Assembled Heltec WiFi LoRa 32 V3 prototype hardware nodes in laboratory testing.}
+    \caption{Assembled prototype mesh nodes.}
     \label{fig:hw_prototype}
 \end{figure}
 
@@ -23,7 +23,7 @@ To avoid bus contention between the SX1262 transceiver, the SSD1306 display, the
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{assets/images/heltec_lora32_v3_pinout.png}
-    \caption{Heltec WiFi LoRa 32 V3 hardware pinout reference diagram~\cite{heltecWifiLora32V3}.}
+    \caption{Heltec WiFi LoRa 32 V3 pinout diagram~\cite{heltecWifiLora32V3}.}
     \label{fig:heltec_pinout}
 \end{figure}
 
@@ -34,13 +34,13 @@ To avoid bus contention between the SX1262 transceiver, the SSD1306 display, the
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_spi_oled_wiring.png}
-    \caption{Verified ESP32-S3 to SX1262 SPI, SSD1306 OLED SW-I2C, button, and UART0 interfacing diagram.}
+    \caption{Node peripheral pin interfacing diagram.}
     \label{fig:spi_oled_wiring}
 \end{figure}
 
 \begin{table}[H]
     \centering
-    \caption{Heltec WiFi LoRa 32 V3 Verified GPIO Pin Mapping}
+    \caption{Heltec WiFi LoRa 32 V3 Pin Mapping}
     \label{tab:app_pins}
     \small
     \renewcommand{\arraystretch}{1.2}
@@ -87,7 +87,7 @@ During field operation, users need to see node status without attaching a laptop
     \includegraphics[width=0.48\textwidth]{assets/images/oled_page1_radio.jpg}
     \par\vspace{0.6em}
     \includegraphics[width=0.52\textwidth]{assets/images/oled_page2_status.jpg}
-    \caption{Three-page SSD1306 OLED status screens on Heltec WiFi LoRa 32 V3.}
+    \caption{Onboard OLED status screens.}
     \label{fig:oled_pages}
 \end{figure}
 
@@ -107,7 +107,7 @@ Build-time constants in \texttt{firmware/include/mesh/config.hpp} enforce safety
 \label{sec:impl_fw_protocol}
 \texttt{protocol.hpp} and \texttt{protocol.cpp} implement zero-allocation encoding and decoding of the 44-byte outer header and automatic generation of 44-byte \texttt{CUSTODY\_ACK} replies. \Cref{lst:protocol_hpp} shows the exact C++17 packet header definition shared across firmware and host tests.
 
-\begin{lstlisting}[language=C++, caption={Protocol Version 2 packet types and 44-byte header struct in \texttt{firmware/include/mesh/protocol.hpp}.}, label={lst:protocol_hpp}]
+\begin{lstlisting}[language=C++, caption={Protocol Version 2 packet types and header structure.}, label={lst:protocol_hpp}]
 inline constexpr std::uint8_t kVersion2 = 2;
 inline constexpr std::size_t kHeaderSize = 44;
 inline constexpr std::size_t kMaxPacketSize = 220;
@@ -140,7 +140,7 @@ struct Header {
 
 \begin{table}[H]
     \centering
-    \caption{Complete Local Node HTTP API Version~2 Endpoint Specification}
+    \caption{Local Node HTTP API Endpoint Specification}
     \label{tab:app_http_api}
     \footnotesize
     \renewcommand{\arraystretch}{1.2}
@@ -184,13 +184,13 @@ To protect queued messages against power cuts, \texttt{local\_api\_state.cpp} se
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_littlefs_binary_map.png}
-    \caption{LittleFS Version~2 binary snapshot layout and atomic write-temp-rename protocol.}
+    \caption{Persistent flash storage snapshot layout.}
     \label{fig:littlefs_map}
 \end{figure}
 
 As shown in \Cref{lst:littlefs_cpp}, \texttt{littlefs\_state\_persistence.cpp} writes every snapshot to \texttt{/mesh-state.tmp}, flushes and closes it, and commits via atomic \texttt{LittleFS.rename()}. An \gls{nvs} \texttt{Preferences} boolean stored under \texttt{mesh-storage/initialized} guarantees that LittleFS is formatted only once on a brand-new board and never wipes queued packets on transient mount failures.
 
-\begin{lstlisting}[language=C++, caption={NVS format guard and atomic write-temp-rename persistence in \texttt{firmware/src/littlefs\_state\_persistence.cpp}.}, label={lst:littlefs_cpp}]
+\begin{lstlisting}[language=C++, caption={Power-safe flash storage initialization and atomic write.}, label={lst:littlefs_cpp}]
 bool LittleFsStatePersistence::begin() {
     if (LittleFS.begin(false)) {
         ready_ = mark_initialized();
@@ -228,7 +228,7 @@ In \texttt{local\_api\_state.cpp}, each durable outbound \texttt{DATA} slot trac
 \label{sec:impl_fw_routing}
 Two additional portable C++17 modules are implemented and host-tested: \texttt{sha256.cpp} verifies that the first 8 bytes of the sender public key SHA-256 hash match \texttt{UserHash} on incoming LoRa discovery packets without heavyweight crypto dependencies, and \texttt{routing.cpp} in \Cref{lst:routing_cpp} implements bounded one-hop \gls{etx} route evaluation with freshness filtering, tie breaking within a \texttt{0.0001} tolerance, and 10\% switching hysteresis ready for multi-node relay radio integration.
 
-\begin{lstlisting}[language=C++, caption={Link ETX freshness validation and one-hop path scoring in \texttt{firmware/src/routing.cpp}.}, label={lst:routing_cpp}]
+\begin{lstlisting}[language=C++, caption={Link quality validation and one-hop route scoring.}, label={lst:routing_cpp}]
 bool link_etx(const LinkObservation& obs, std::uint32_t now_ms,
               std::uint32_t max_age_ms, float& etx) {
     if (obs.transmissions == 0 || obs.acknowledgements == 0 ||
@@ -274,7 +274,7 @@ The user-facing client is written in Go~1.26 with Fyne~v2.8~\cite{fyneToolkit}, 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_go_package_arch.png}
-    \caption{Go client modular package architecture across UI, sync, cryptography, storage, and protocol layers.}
+    \caption{Client application modular architecture.}
     \label{fig:go_package_arch}
 \end{figure}
 
@@ -282,7 +282,7 @@ The user-facing client is written in Go~1.26 with Fyne~v2.8~\cite{fyneToolkit}, 
 \label{sec:impl_client_crypto}
 \texttt{internal/security/identity.go} creates and persists the user's 32-byte X25519 private key in \texttt{identity.key} with file mode \texttt{0600}. As shown in \Cref{lst:hpke_go}, \texttt{internal/security/message\_cipher.go} seals and opens packets with Cloudflare CIRCL~\cite{cloudflareCircl} using \texttt{KEM\_X25519\_HKDF\_SHA256}, \texttt{KDF\_HKDF\_SHA256}, and \texttt{AEAD\_ChaCha20Poly1305}, binding the domain prefix \texttt{"np.edu.ioe.mesh/client-packet/v2\textbackslash x00"} and the 40-byte immutable outer header \texttt{AAD}.
 
-\begin{lstlisting}[language=Go, caption={Authenticated RFC 9180 HPKE Seal and Open implementation in \texttt{client/internal/security/message\_cipher.go}.}, label={lst:hpke_go}]
+\begin{lstlisting}[language=Go, caption={End-to-end authenticated packet encryption implementation.}, label={lst:hpke_go}]
 var hpkeSuite = hpke.NewSuite(
     hpke.KEM_X25519_HKDF_SHA256,
     hpke.KDF_HKDF_SHA256,
@@ -311,7 +311,7 @@ Local application state is stored in \texttt{mesh.db} with \texttt{0600} permiss
 
 \begin{table}[H]
     \centering
-    \caption{Schema of the \texttt{contact\_names} Table in \texttt{mesh.db}}
+    \caption{Contacts Table Schema in Local Client Database}
     \label{tab:sqlite_contact_names}
     \small
     \renewcommand{\arraystretch}{1.2}
@@ -332,7 +332,7 @@ Local application state is stored in \texttt{mesh.db} with \texttt{0600} permiss
 
 \begin{table}[H]
     \centering
-    \caption{Schema of the \texttt{messages} Table in \texttt{mesh.db}}
+    \caption{Messages Table Schema in Local Client Database}
     \label{tab:sqlite_messages}
     \small
     \renewcommand{\arraystretch}{1.2}
@@ -359,7 +359,7 @@ Local application state is stored in \texttt{mesh.db} with \texttt{0600} permiss
 
 \begin{table}[H]
     \centering
-    \caption{Schema of the \texttt{contact\_nodes} Table in \texttt{mesh.db}}
+    \caption{Contact Node Locator Table Schema in Local Client Database}
     \label{tab:sqlite_contact_nodes}
     \small
     \renewcommand{\arraystretch}{1.2}
@@ -383,7 +383,7 @@ Contacts can be paired in two offline ways. First, each device can display and s
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.56\textwidth]{assets/diagrams/qr_generation.png}
-    \caption{Client application offline identity QR pairing screen.}
+    \caption{Offline identity QR pairing screen.}
     \label{fig:qr_pairing}
 \end{figure}
 
@@ -399,7 +399,7 @@ The GUI adapts cleanly between a two-pane desktop view and a two-screen mobile n
 \label{sec:impl_verification}
 Every implemented protocol layer is backed by automated host tests and reproducible build targets through the repository \texttt{Makefile} in \texttt{mesh\_code}. Running \texttt{make verify} executes all Go unit and integration tests, \texttt{go vet}, three C++17 native test suites---\texttt{protocol\_codec\_test}, \texttt{routing\_test}, and \texttt{local\_api\_state\_test}---and a full ESP32-S3 PlatformIO build. \Cref{lst:build_cmds} lists the complete build, flashing, diagnostic, and cross-platform packaging commands.
 
-\begin{lstlisting}[language=bash, caption={Reproducible verification, firmware flashing, and client packaging commands in \texttt{mesh\_code/Makefile}.}, label={lst:build_cmds}]
+\begin{lstlisting}[language=bash, caption={Build, firmware flashing, and verification commands.}, label={lst:build_cmds}]
 # 1. Run full automated verification (Go tests, vet, C++17 suites, PIO)
 make verify
 

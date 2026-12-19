@@ -10,7 +10,7 @@ Hardware \gls{lora} nodes built on the Heltec WiFi LoRa 32 V3 board act as local
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_layered_arch.png}
-    \caption{Overall system architecture of the client-assisted LoRa mesh communication system.}
+    \caption{System architecture of the LoRa mesh network.}
     \label{fig:layered_arch}
 \end{figure}
 
@@ -21,7 +21,7 @@ As illustrated in \Cref{fig:system_block}, every message moves through four clea
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_system_block.png}
-    \caption{High-level four-stage system block diagram showing trust boundaries and radio transport.}
+    \caption{Four-stage system block diagram.}
     \label{fig:system_block}
 \end{figure}
 
@@ -48,14 +48,14 @@ Each mesh station uses a single Heltec WiFi LoRa 32 V3 development board~\cite{h
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_hardware_arch.png}
-    \caption{Hardware architecture block diagram of a Heltec WiFi LoRa 32 V3 mesh node.}
+    \caption{Hardware block diagram of a mesh node.}
     \label{fig:hardware_arch}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.68\textwidth]{assets/images/heltec_lora32_v3.jpg}
-    \caption{Physical Heltec WiFi LoRa 32 V3 hardware module used for all four testbed nodes.}
+    \caption{Heltec WiFi LoRa 32 V3 hardware module.}
     \label{fig:heltec_board}
 \end{figure}
 
@@ -86,7 +86,7 @@ Every LoRa frame begins with a fixed 44-byte outer header followed by a payload 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_packet_anatomy.png}
-    \caption{Protocol Version~2 packet byte layout, 44-byte outer header, and inner envelopes.}
+    \caption{Protocol Version~2 packet structure.}
     \label{fig:packet_anatomy}
 \end{figure}
 
@@ -132,7 +132,7 @@ leaving 16~bytes of free headroom below the 220-byte wire limit. By contrast, an
 
 \begin{table}[H]
     \centering
-    \caption{Fixed 44-Byte Protocol Version~2 Outer Header Specification}
+    \caption{Protocol Version~2 Outer Header Fields}
     \label{tab:outer_header}
     \small
     \renewcommand{\arraystretch}{1.2}
@@ -172,7 +172,7 @@ leaving 16~bytes of free headroom below the 220-byte wire limit. By contrast, an
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_protocol_packet_flow.png}
-    \caption{End-to-end packet exchange sequence across clients, source node, planned relay, and destination node.}
+    \caption{End-to-end packet flow sequence.}
     \label{fig:packet_flow}
 \end{figure}
 
@@ -182,7 +182,7 @@ Because a user's cryptographic identity \texttt{UserHash} is independent of whic
 
 \begin{table}[H]
     \centering
-    \caption{Three-Tier Peer Node Locator Resolution Precedence}
+    \caption{Three-Tier Peer Node Locator Resolution}
     \label{tab:locator_tiers}
     \small
     \renewcommand{\arraystretch}{1.2}
@@ -208,7 +208,7 @@ For deployments where buildings or terrain obstruct the direct link between Node
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_route_healthy.png}
-    \caption{Four-node mesh topology under healthy links and Node~A candidate ETX evaluation table.}
+    \caption{Four-node mesh topology and route selection table.}
     \label{fig:route_healthy}
 \end{figure}
 
@@ -229,7 +229,7 @@ To prevent rapid oscillation when two paths have nearly identical quality, switc
 \Cref{alg:etx_route} states the exact decision logic implemented and host-tested in \texttt{firmware/src/routing.cpp}.
 
 \begin{algorithm}[htbp]
-\caption{Bounded One-Hop ETX Route Selection with Hysteresis in \texttt{routing.cpp}}
+\caption{Bounded One-Hop Route Selection}
 \label{alg:etx_route}
 \begin{algorithmic}[1]
 \Require Destination \(Z\), direct observation \(L_{AZ}\), relay observations \(\{(R_i, L_{AR_i}, L_{R_iZ})\}\), current next hop \(H_{\mathrm{curr}}\), current time \(t_{\mathrm{now}}\), max age \(T_{\mathrm{max}}\), switch margin \(m_{\mathrm{sw}}\)
@@ -272,7 +272,7 @@ A key reliability rule in our protocol is the strict separation between two ackn
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_protocol_block.png}
-    \caption{Numbered operational block diagram of Mesh Protocol Version~2 across Steps~1--8.}
+    \caption{Protocol operational block diagram.}
     \label{fig:protocol_block}
 \end{figure}
 
@@ -283,7 +283,7 @@ When a direct link is blocked and primary Relay~B loses power or moves out of ra
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_route_repair_steps.png}
-    \caption{Route failure detection on Relay~B and automatic alternate relay switchover to Relay~C.}
+    \caption{Route failure detection and relay switchover.}
     \label{fig:route_repair}
 \end{figure}
 
@@ -294,7 +294,7 @@ On the user device, every outgoing message follows strict monotonic compare-and-
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_state_transition.png}
-    \caption{Client message lifecycle state transition diagram with late-ACK recovery.}
+    \caption{Client message lifecycle state diagram.}
     \label{fig:state_transition}
 \end{figure}
 
@@ -309,7 +309,7 @@ To make firmware and client control flow transparent and easy to verify, each co
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.90\textwidth]{assets/diagrams/fig_fc_main_loop.png}
-    \caption{Main firmware initialization and non-blocking runtime control loop flowchart.}
+    \caption{Main firmware control loop flowchart.}
     \label{fig:fc_main_loop}
 \end{figure}
 
@@ -320,12 +320,12 @@ Incoming frames trigger a lightweight \texttt{DIO1} hardware interrupt that only
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.90\textwidth]{assets/diagrams/fig_fc_rx_dispatch.png}
-    \caption{Radio receive interrupt and Protocol Version~2 packet dispatch flowchart.}
+    \caption{Radio receive and packet dispatch flowchart.}
     \label{fig:fc_rx_dispatch}
 \end{figure}
 
 \begin{algorithm}[H]
-\caption{Radio Receive Dispatch and Automatic Custody Acknowledgement}
+\caption{Radio Packet Receive and Custody Acknowledgement}
 \label{alg:rx_dispatch}
 \begin{algorithmic}[1]
 \Require \texttt{DIO1} interrupt flag set
@@ -362,14 +362,14 @@ Before every transmission, the scheduler enforces strict priority arbitration: d
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.90\textwidth]{assets/diagrams/fig_fc_cad_tx.png}
-    \caption{Hardware CAD Listen-Before-Talk and two-phase retry scheduling flowchart.}
+    \caption{Channel access and retry scheduling flowchart.}
     \label{fig:fc_cad_tx}
 \end{figure}
 
 Unacknowledged \texttt{DATA} slots follow a two-phase retry schedule. Attempts 1 through 7 use fast exponential backoff at \SI{1}{\second}, \SI{2}{\second}, \SI{4}{\second}, \SI{8}{\second}, \SI{16}{\second}, \SI{30}{\second}, and \SI{30}{\second}. Once attempts reach 8, the scheduler enters slow maintenance mode, retrying every \SI{5}{\minute} plus 0--1000~ms jitter until cumulative powered retry time reaches 5~hours, or \SI{18000000}{\milli\second}. Because powered elapsed time is accumulated using wraparound-safe 32-bit \texttt{millis()} differences and persisted in LittleFS, shutting down a node for hours pauses its retry clock instead of expiring queued messages unfairly.
 
 \begin{algorithm}[H]
-\caption{Priority CAD Transmit and Cumulative Powered-Time Retry Scheduler}
+\caption{Channel Access Transmit and Retry Scheduling}
 \label{alg:cad_retry}
 \begin{algorithmic}[1]
 \State Select earliest due slot \(S\): check Durable Outbound Queue before Ephemeral Discovery Queue
@@ -407,7 +407,7 @@ Unacknowledged \texttt{DATA} slots follow a two-phase retry schedule. Attempts 1
 Flash storage corruption during sudden battery removal is prevented using a two-phase write-temp-rename protocol paired with an \gls{nvs} anti-format flag, detailed in \Cref{alg:littlefs_commit}. During boot, firmware checks the \gls{nvs} initialization flag before mounting LittleFS so transient flash errors never auto-format stored messages; any stale temporary file is ignored while the verified binary snapshot is restored.
 
 \begin{algorithm}[H]
-\caption{Atomic LittleFS Version~2 Snapshot Commit with RAM Rollback}
+\caption{Power-Safe Flash Storage Commit and Recovery}
 \label{alg:littlefs_commit}
 \begin{algorithmic}[1]
 \Require Proposed mutation to RAM Outbound/Inbound queues
@@ -433,7 +433,7 @@ Flash storage corruption during sudden battery removal is prevented using a two-
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.92\textwidth]{assets/diagrams/fig_fc_client_sync.png}
-    \caption{Client message submission on the left and 2-second sync, replay check, and ACK loop on the right.}
+    \caption{Client message sending and synchronization flowchart.}
     \label{fig:fc_client_sync}
 \end{figure}
 
@@ -442,7 +442,7 @@ Flash storage corruption during sudden battery removal is prevented using a two-
 When two users sit on the same local Wi-Fi network or hotspot, they can pair without scanning a QR code using the out-of-band Wi-Fi Nearby handshake. The \gls{mdns} advertisement~\cite{mdnsRfc6762} exposes only a 4-byte identity hint in its TXT record to avoid leaking full public keys passively. After a direct TCP JSON handshake exchanges public contact cards and fresh 16-byte random nonces, both devices independently compute a symmetric 6-digit \gls{sas} via \Cref{alg:nearby_sas} that users confirm verbally to defeat local \gls{mitm} tampering.
 
 \begin{algorithm}[H]
-\caption{Symmetric Six-Digit Short Authentication String in \texttt{ComputeSAS}}
+\caption{Six-Digit Verification Code Generation}
 \label{alg:nearby_sas}
 \begin{algorithmic}[1]
 \Require Local \((P_A, N_A)\) and peer \((P_B, N_B)\) where \(P\) is 32~B X25519 key and \(N\) is 16~B nonce
@@ -486,12 +486,12 @@ Every \texttt{DATA} and \texttt{DELIVERY\_ACK} payload is protected using RFC~91
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_hpke_block.png}
-    \caption{Authenticated HPKE encryption on the left and recipient verification and decryption on the right.}
+    \caption{End-to-end encryption and decryption flow.}
     \label{fig:hpke_block}
 \end{figure}
 
 \begin{algorithm}[H]
-\caption{Authenticated HPKE Packet Sealing and Opening in \texttt{message\_cipher.go}}
+\caption{End-to-End Packet Encryption and Decryption}
 \label{alg:hpke_seal_open}
 \begin{algorithmic}[1]
 \Function{SealPacket}{$sk_S, pk_R, hdr, plaintext$}
@@ -561,7 +561,7 @@ We operate at \SI{866.0}{\mega\hertz} inside Nepal's unlicensed \SI{865}{\mega\h
 
 \begin{table}[H]
     \centering
-    \caption{Locked LoRa RF Physical-Layer Configuration in \texttt{config.hpp}}
+    \caption{LoRa Radio Physical-Layer Configuration}
     \label{tab:app_rf}
     \small
     \renewcommand{\arraystretch}{1.2}
@@ -606,13 +606,13 @@ where \(DE = 1\) enables low data-rate optimization for \gls{sf}11--\gls{sf}12 a
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{assets/diagrams/fig_lora_toa_plot.png}
-    \caption{LoRa Time-on-Air vs.\ text message length across SF7--SF12.}
+    \caption{LoRa Time-on-Air versus message length.}
     \label{fig:lora_toa}
 \end{figure}
 
 \begin{table}[H]
     \centering
-    \caption{LoRa Spreading Factor Trade-Off at BW = 125~kHz, CR = 4/5 for a 204-Byte Max DATA Frame}
+    \caption{LoRa Spreading Factor Trade-Off Comparison}
     \label{tab:sf_tradeoff}
     \small
     \renewcommand{\arraystretch}{1.2}
