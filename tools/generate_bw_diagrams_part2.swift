@@ -1060,71 +1060,70 @@ func drawLinkBudgetPlot() {
 // 26. fig_gantt_bw.png — Clean Pure B&W 9-Month Gantt Chart (Zero Top Title)
 // =========================================================================
 func drawGanttBW() {
-    let c = BWCanvas(width: 1500, height: 700)
+    let c = BWCanvas(width: 1480, height: 940)
 
-    let tx: CGFloat = 34, ty: CGFloat = 28
-    let taskColW: CGFloat = 450
-    let monthW: CGFloat = 109
-    let rowH: CGFloat = 52
-    let headerH: CGFloat = 52
+    let tx: CGFloat = 22, ty: CGFloat = 24
+    let taskColW: CGFloat = 590
+    let monthW: CGFloat = 94
+    let rowH: CGFloat = 88
+    let headerH: CGFloat = 74
 
     let tasks: [(String, Double, Double, Bool)] = [
-        ("1. Literature Review & Proposal",             0.0, 2.0, true),
-        ("2. RF Link & Protocol V2 Codec",              1.5, 3.0, true),
-        ("3. Auth HPKE, SQLite & Pairing",              2.5, 4.2, true),
-        ("4. LittleFS Durability & 5 h Retry",          3.5, 5.2, true),
-        ("5. Dual-Layer ACKs & Locator Sync",           4.2, 5.8, true),
-        ("6. OLED Status, Wi-Fi Nearby & Mobile UI",    4.8, 6.0, true),
-        ("7. Mid-Term Report & Hardware Demo",          5.4, 6.2, true),
-        ("8. One-Hop Hardware Relay Forwarding",        6.2, 7.4, false),
-        ("9. Four-Node ETX Route Repair",               7.0, 8.1, false),
-        ("10. Outdoor Field Tests & Final Report",      7.8, 9.0, false)
+        ("1. Requirement Analysis & Scope Finalization",    0.0, 2.0, true),
+        ("2. Hardware Procurement & LoRa Validation",       1.5, 3.3, true),
+        ("3. Firmware Bridge & Packet Protocol Design",     2.6, 4.6, true),
+        ("4. Identity, Trust Store & Encrypted Messaging",  3.8, 6.0, true),
+        ("5. Multi-Hop Routing & Relay Communication",      6.0, 7.5, false),
+        ("6. Route Repair & Offline Messaging",             6.8, 8.1, false),
+        ("7. Testing, Evaluation &\n    Performance Measurement", 7.4, 8.7, false),
+        ("8. Report Writing, Documentation &\n    Demo Preparation", 8.0, 9.0, false)
     ]
 
     let tableW = taskColW + monthW * 9
     let tableH = headerH + rowH * CGFloat(tasks.count)
 
     // Outer table frame
-    c.rect(tx, ty, tableW, tableH, fill: cWhite, stroke: cBlack, lineWidth: 2.4)
-    c.rect(tx, ty, tableW, headerH, fill: cWhite, stroke: cBlack, lineWidth: 2.4)
-    c.text("Project Task", tx + 14, ty + 11, taskColW - 28, 30, size: 18, bold: true, align: .left)
+    c.rect(tx, ty, tableW, tableH, fill: cWhite, stroke: cBlack, lineWidth: 2.8)
+    c.rect(tx, ty, tableW, headerH, fill: cWhite, stroke: cBlack, lineWidth: 2.8)
+    c.text("Project Task", tx + 18, ty + 20, taskColW - 36, 36, size: 24, bold: true, align: .left)
 
     for m in 1...9 {
         let mx = tx + taskColW + CGFloat(m - 1) * monthW
-        c.line(mx, ty, mx, ty + tableH, color: cBlack, lineWidth: 1.0)
-        c.line(mx, ty, mx, ty + headerH, color: cBlack, lineWidth: 1.8)
-        c.text("M\(m)", mx + 2, ty + 11, monthW - 4, 30, size: 18, bold: true)
+        c.line(mx, ty, mx, ty + tableH, color: cBlack, lineWidth: 1.2)
+        c.line(mx, ty, mx, ty + headerH, color: cBlack, lineWidth: 2.2)
+        c.text("M\(m)", mx + 2, ty + 20, monthW - 4, 36, size: 24, bold: true)
     }
-    c.line(tx + taskColW, ty, tx + taskColW, ty + tableH, color: cBlack, lineWidth: 2.4)
+    c.line(tx + taskColW, ty, tx + taskColW, ty + tableH, color: cBlack, lineWidth: 2.8)
 
     for (idx, t) in tasks.enumerated() {
         let ry = ty + headerH + CGFloat(idx) * rowH
-        c.line(tx, ry, tx + tableW, ry, color: cBlack, lineWidth: 1.0)
-        c.text(t.0, tx + 14, ry + 11, taskColW - 24, 30, size: 16, bold: idx == 6, align: .left)
+        c.line(tx, ry, tx + tableW, ry, color: cBlack, lineWidth: 1.2)
+        let isTwoLine = t.0.contains("\n")
+        c.text(t.0, tx + 18, isTwoLine ? ry + 14 : ry + 26, taskColW - 32, isTwoLine ? 62 : 38, size: 22, bold: false, align: .left)
 
-        let bx = tx + taskColW + CGFloat(t.1) * monthW + 3
-        let bw = CGFloat(t.2 - t.1) * monthW - 6
-        let by = ry + 12
-        let bh = rowH - 24
+        let bx = tx + taskColW + CGFloat(t.1) * monthW + 4
+        let bw = CGFloat(t.2 - t.1) * monthW - 8
+        let by = ry + 22
+        let bh = rowH - 44
         if t.3 {
-            c.rect(bx, by, bw, bh, fill: cBlack, stroke: cBlack, lineWidth: 1.6)
+            c.rect(bx, by, bw, bh, fill: cBlack, stroke: cBlack, lineWidth: 2.0)
         } else {
-            c.hatchedRect(bx, by, bw, bh, spacing: 8, borderWidth: 2.0)
+            c.hatchedRect(bx, by, bw, bh, spacing: 9, borderWidth: 2.4)
         }
     }
 
-    // Vertical Mid-Term Defense marker at M6.2
-    let mtX = tx + taskColW + 6.2 * monthW
-    c.line(mtX, ty - 8, mtX, ty + tableH + 18, color: cBlack, lineWidth: 2.8, dash: [9, 6])
-    c.rect(mtX - 102, ty + tableH + 22, 204, 42, fill: cWhite, stroke: cBlack, lineWidth: 1.8)
-    c.text("Mid-Term Evaluation", mtX - 96, ty + tableH + 28, 192, 30, size: 16, bold: true)
+    // Vertical Mid-Term Evaluation marker at M6.0
+    let mtX = tx + taskColW + 6.0 * monthW
+    c.line(mtX, ty - 8, mtX, ty + tableH + 22, color: cBlack, lineWidth: 3.2, dash: [10, 7])
+    c.rect(mtX - 132, ty + tableH + 26, 264, 52, fill: cWhite, stroke: cBlack, lineWidth: 2.2)
+    c.text("Mid-Term Evaluation", mtX - 124, ty + tableH + 37, 248, 34, size: 21, bold: true)
 
     // Legend
-    let ly = ty + tableH + 34
-    c.rect(tx, ly, 42, 24, fill: cBlack, stroke: cBlack, lineWidth: 1.8)
-    c.text("Completed Before Mid-Term", tx + 54, ly - 2, 310, 28, size: 17, bold: true, align: .left)
-    c.hatchedRect(tx + 380, ly, 42, 24, spacing: 7, borderWidth: 2.0)
-    c.text("Planned Remaining Tasks", tx + 434, ly - 2, 300, 28, size: 17, bold: true, align: .left)
+    let ly = ty + tableH + 38
+    c.rect(tx, ly, 52, 30, fill: cBlack, stroke: cBlack, lineWidth: 2.2)
+    c.text("Completed", tx + 66, ly - 1, 180, 34, size: 22, bold: true, align: .left)
+    c.hatchedRect(tx + 260, ly, 52, 30, spacing: 8, borderWidth: 2.4)
+    c.text("Remaining Tasks", tx + 326, ly - 1, 240, 34, size: 22, bold: true, align: .left)
 
     c.save("fig_gantt_bw.png")
 }
