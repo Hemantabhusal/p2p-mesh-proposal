@@ -1,0 +1,273 @@
+\chapter{FIELD TEST TELEMETRY LOGS}
+\label{app:field_logs}
+
+This appendix presents the complete metadata-only telemetry records captured during the 20~December~2026 field evaluation across Node~1, Node~2, and Node~3 running firmware \texttt{0.6.0-dev}. A total of 195 timestamped events were logged across all three client devices with zero message plaintext and zero cryptographic key material recorded.
+
+To fit cleanly within page width, each table trims repeated constant fields and summarizes telemetry across nine columns: UTC time on 20~December~2026, event name, local and peer node identifiers listed under N/P, the first eight hexadecimal characters of the message identifier, plaintext and wire packet sizes in bytes, end-to-end latency in milliseconds, received signal strength in dBm, signal-to-noise ratio in dB, and compact notes reporting cumulative hardware CRC errors, channel activity detection busy counts, queue depth, inbox count, or locator discovery source.
+
+\section{Node 1 on macOS Laptop}
+\label{sec:app_log_node1}
+{%
+\singlespacing
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|c|l|c|c|c|r|r|r|l|}
+    \caption{Field Telemetry Log for Node 1}\label{tab:app_log_node1} \\
+    \hline
+    \textbf{Time} & \textbf{Event} & \textbf{N/P} & \textbf{Msg ID} & \textbf{Bytes} & \textbf{Lat. ms} & \textbf{RSSI} & \textbf{SNR} & \textbf{Note} \\
+    \hline
+    \endfirsthead
+    \multicolumn{9}{l}{\footnotesize\textit{Table~\thetable\ continued}} \\
+    \hline
+    \textbf{Time} & \textbf{Event} & \textbf{N/P} & \textbf{Msg ID} & \textbf{Bytes} & \textbf{Lat. ms} & \textbf{RSSI} & \textbf{SNR} & \textbf{Note} \\
+    \hline
+    \endhead
+    \multicolumn{9}{r}{\footnotesize\textit{Continued on next page}} \\
+    \endfoot
+    \endlastfoot
+        08:31:59 & nearby\_paired & --/2 & --- & --- & --- & --- & --- & --- \\ \hline
+        08:33:20 & node\_connected & 1/-- & --- & --- & --- & \(-40.0\) & 13.5 & q=0 in=0 \\ \hline
+        08:33:26 & msg\_received & 1/2 & \texttt{f3e45557} & 13/117 & --- & \(-38.0\) & 12.5 & --- \\ \hline
+        08:33:30 & msg\_sent & 1/2 & \texttt{8604c6a7} & 2/106 & --- & --- & --- & --- \\ \hline
+        08:33:38 & msg\_delivered & 1/2 & \texttt{8604c6a7} & --- & 8422 & \(-35.0\) & 12.8 & CAD:2 \\ \hline
+        08:33:54 & node\_disconnected & 1/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        08:42:00 & node\_connected & 1/-- & --- & --- & --- & --- & --- & q=0 in=0 \\ \hline
+        08:42:25 & node\_disconnected & 1/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:55:20 & node\_connected & 1/-- & --- & --- & --- & --- & --- & q=0 in=0 \\ \hline
+        09:56:18 & msg\_sent & 1/2 & \texttt{0e510229} & 3/107 & --- & --- & --- & --- \\ \hline
+        10:07:46 & node\_disconnected & 1/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:07:57 & node\_connected & 1/-- & --- & --- & --- & --- & --- & q=1 in=0 \\ \hline
+        10:18:51 & msg\_received & 1/2 & \texttt{750723db} & 22/126 & --- & \(-105.0\) & 5.2 & CAD:1 \\ \hline
+        10:18:52 & msg\_received & 1/2 & \texttt{92a991dc} & 67/171 & --- & \(-104.0\) & 6.5 & CAD:1 \\ \hline
+        10:19:06 & msg\_sent & 1/2 & \texttt{93a22689} & 2/106 & --- & --- & --- & --- \\ \hline
+        10:19:12 & msg\_delivered & 1/2 & \texttt{93a22689} & --- & 5743 & \(-108.0\) & 2.8 & CRC:1 CAD:2 \\ \hline
+        10:19:19 & msg\_received & 1/2 & \texttt{c7792b68} & 10/114 & --- & \(-108.0\) & 3.2 & CRC:1 CAD:3 \\ \hline
+        10:19:26 & msg\_received & 1/2 & \texttt{9ca589a4} & 25/129 & --- & \(-110.0\) & 2.0 & CRC:1 CAD:3 \\ \hline
+        10:19:26 & msg\_sent & 1/2 & \texttt{5579b7e7} & 10/114 & --- & --- & --- & --- \\ \hline
+        10:19:32 & msg\_delivered & 1/2 & \texttt{5579b7e7} & --- & 5497 & \(-106.0\) & 5.2 & CRC:1 CAD:7 \\ \hline
+        10:19:33 & msg\_sent & 1/2 & \texttt{4f96f169} & 6/110 & --- & --- & --- & --- \\ \hline
+        10:19:38 & msg\_delivered & 1/2 & \texttt{4f96f169} & --- & 4487 & \(-110.0\) & 1.0 & CRC:1 CAD:8 \\ \hline
+        10:19:40 & msg\_sent & 1/2 & \texttt{2e7781fb} & 22/126 & --- & --- & --- & --- \\ \hline
+        10:19:48 & msg\_delivered & 1/2 & \texttt{2e7781fb} & --- & 8424 & \(-110.0\) & 1.5 & CRC:1 CAD:12 \\ \hline
+        10:19:58 & msg\_received & 1/2 & \texttt{6494713b} & 35/139 & --- & \(-120.0\) & \(-9.2\) & CRC:1 CAD:12 \\ \hline
+        10:20:12 & msg\_received & 1/2 & \texttt{740cee37} & 20/124 & --- & \(-114.0\) & \(-2.0\) & CRC:1 CAD:12 \\ \hline
+        10:21:08 & msg\_sent & 1/2 & \texttt{75820e27} & 12/116 & --- & --- & --- & --- \\ \hline
+        10:30:22 & node\_disconnected & 1/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:30:33 & node\_connected & 1/-- & --- & --- & --- & --- & --- & q=2 in=0 \\ \hline
+        10:30:42 & node\_disconnected & 1/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:30:53 & node\_connected & 1/-- & --- & --- & --- & --- & --- & q=2 in=0 \\ \hline
+        10:31:21 & node\_disconnected & 1/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:31:31 & node\_connected & 1/-- & --- & --- & --- & --- & --- & CAD:2 q=2 in=0 \\ \hline
+        10:53:34 & node\_disconnected & 1/-- & --- & --- & --- & --- & --- & --- \\ \hline
+\end{longtable}
+}%
+
+\section{Node 2 on Android A001}
+\label{sec:app_log_node2}
+{%
+\singlespacing
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|c|l|c|c|c|r|r|r|l|}
+    \caption{Field Telemetry Log for Node 2}\label{tab:app_log_node2} \\
+    \hline
+    \textbf{Time} & \textbf{Event} & \textbf{N/P} & \textbf{Msg ID} & \textbf{Bytes} & \textbf{Lat. ms} & \textbf{RSSI} & \textbf{SNR} & \textbf{Note} \\
+    \hline
+    \endfirsthead
+    \multicolumn{9}{l}{\footnotesize\textit{Table~\thetable\ continued}} \\
+    \hline
+    \textbf{Time} & \textbf{Event} & \textbf{N/P} & \textbf{Msg ID} & \textbf{Bytes} & \textbf{Lat. ms} & \textbf{RSSI} & \textbf{SNR} & \textbf{Note} \\
+    \hline
+    \endhead
+    \multicolumn{9}{r}{\footnotesize\textit{Continued on next page}} \\
+    \endfoot
+    \endlastfoot
+        08:32:02 & nearby\_paired & --- & --- & --- & --- & --- & --- & --- \\ \hline
+        08:32:50 & node\_connected & 2/-- & --- & --- & --- & --- & --- & q=0 in=0 \\ \hline
+        08:33:22 & locator\_learned & 2/1 & --- & --- & --- & \(-35.0\) & 0.0 & lora\_disc \\ \hline
+        08:33:23 & msg\_sent & 2/1 & \texttt{f3e45557} & 14/117 & --- & --- & --- & --- \\ \hline
+        08:33:29 & msg\_delivered & 2/1 & \texttt{f3e45557} & --- & 6369 & \(-35.0\) & 12.2 & CAD:5 \\ \hline
+        08:33:36 & msg\_received & 2/1 & \texttt{8604c6a7} & 2/106 & --- & \(-32.0\) & 12.8 & CAD:11 \\ \hline
+        08:33:55 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:35:33 & node\_connected & 2/-- & --- & --- & --- & --- & --- & q=0 in=0 \\ \hline
+        09:36:13 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:36:23 & node\_connected & 2/-- & --- & --- & --- & --- & --- & CAD:2 q=0 in=0 \\ \hline
+        09:36:29 & nearby\_paired & 2/2 & --- & --- & --- & --- & --- & --- \\ \hline
+        09:37:00 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:37:09 & node\_connected & 2/-- & --- & --- & --- & --- & --- & CAD:3 q=0 in=0 \\ \hline
+        09:37:50 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:37:57 & node\_connected & 2/-- & --- & --- & --- & --- & --- & CAD:3 q=0 in=0 \\ \hline
+        09:38:37 & node\_connected & 2/-- & --- & --- & --- & \(-17.0\) & 13.0 & CAD:5 q=0 in=1 \\ \hline
+        09:38:38 & locator\_learned & 2/3 & --- & --- & --- & --- & --- & pkt\_hdr \\ \hline
+        09:38:40 & msg\_received & 2/3 & \texttt{966b484d} & 2/106 & --- & \(-17.0\) & 13.0 & CAD:5 \\ \hline
+        09:38:44 & msg\_sent & 2/3 & \texttt{9aa8127a} & 5/109 & --- & --- & --- & --- \\ \hline
+        09:38:47 & msg\_delivered & 2/3 & \texttt{9aa8127a} & --- & 3760 & \(-12.0\) & 13.0 & CAD:8 \\ \hline
+        09:39:31 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:39:42 & node\_connected & 2/-- & --- & --- & --- & \(-12.0\) & 12.5 & CAD:8 q=0 in=0 \\ \hline
+        09:39:53 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:42:26 & node\_connected & 2/-- & --- & --- & --- & --- & --- & q=0 in=0 \\ \hline
+        09:42:36 & msg\_sent & 2/3 & \texttt{cf8e8b46} & 11/115 & --- & --- & --- & --- \\ \hline
+        09:42:39 & msg\_delivered & 2/3 & \texttt{cf8e8b46} & --- & 4284 & \(-91.0\) & 12.2 & CAD:3 \\ \hline
+        09:42:44 & msg\_sent & 2/3 & \texttt{259a73b3} & 12/115 & --- & --- & --- & --- \\ \hline
+        09:42:48 & msg\_delivered & 2/3 & \texttt{259a73b3} & --- & 3779 & \(-89.0\) & 13.0 & CAD:3 \\ \hline
+        09:43:15 & msg\_received & 2/3 & \texttt{1fb77fbd} & 15/119 & --- & \(-82.0\) & 13.2 & CAD:3 \\ \hline
+        09:43:27 & msg\_received & 2/3 & \texttt{f2702d3e} & 5/109 & --- & \(-87.0\) & 12.2 & CAD:3 \\ \hline
+        09:43:34 & msg\_received & 2/3 & \texttt{54fee9c2} & 14/118 & --- & \(-87.0\) & 12.2 & CAD:3 \\ \hline
+        09:43:44 & msg\_sent & 2/3 & \texttt{090a18d0} & 10/113 & --- & --- & --- & --- \\ \hline
+        09:43:47 & msg\_delivered & 2/3 & \texttt{090a18d0} & --- & 3365 & \(-83.0\) & 12.2 & CAD:3 \\ \hline
+        09:43:57 & msg\_sent & 2/3 & \texttt{dcf30bf3} & 13/116 & --- & --- & --- & --- \\ \hline
+        09:44:00 & msg\_delivered & 2/3 & \texttt{dcf30bf3} & --- & 3514 & \(-82.0\) & 12.8 & CAD:3 \\ \hline
+        09:44:08 & msg\_received & 2/3 & \texttt{1c9c9df5} & 4/108 & --- & \(-74.0\) & 12.2 & CAD:3 \\ \hline
+        09:44:26 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:47:28 & node\_connected & 2/-- & --- & --- & --- & \(-113.0\) & \(-3.2\) & CRC:3 CAD:4 q=0 in=1 \\ \hline
+        09:47:30 & msg\_received & 2/3 & \texttt{45f1fca8} & 5/109 & --- & \(-118.0\) & \(-5.5\) & CRC:3 CAD:4 \\ \hline
+        09:48:18 & msg\_sent & 2/3 & \texttt{0a6c3662} & 18/122 & --- & --- & --- & --- \\ \hline
+        09:48:21 & msg\_delivered & 2/3 & \texttt{0a6c3662} & --- & 3278 & \(-107.0\) & 3.8 & CRC:3 CAD:6 \\ \hline
+        09:48:46 & msg\_received & 2/3 & \texttt{d74f0e07} & 23/127 & --- & \(-109.0\) & 2.5 & CRC:3 CAD:6 \\ \hline
+        09:48:51 & msg\_sent & 2/3 & \texttt{698f5e06} & 30/133 & --- & --- & --- & --- \\ \hline
+        09:48:56 & msg\_delivered & 2/3 & \texttt{698f5e06} & --- & 5287 & \(-98.0\) & 10.2 & CRC:3 CAD:7 \\ \hline
+        09:48:59 & msg\_received & 2/3 & \texttt{314c8d1a} & 10/114 & --- & \(-111.0\) & 1.2 & CRC:3 CAD:7 \\ \hline
+        09:49:12 & msg\_sent & 2/3 & \texttt{b361103b} & 36/139 & --- & --- & --- & --- \\ \hline
+        09:49:16 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:49:28 & node\_connected & 2/-- & --- & --- & --- & \(-107.0\) & 4.8 & CRC:4 CAD:7 q=1 in=1 \\ \hline
+        09:49:29 & msg\_delivered & 2/3 & \texttt{b361103b} & --- & 17508 & \(-107.0\) & 4.8 & CRC:4 CAD:7 \\ \hline
+        09:50:04 & msg\_received & 2/3 & \texttt{18f1029f} & 100/204 & --- & \(-99.0\) & 9.8 & CRC:4 CAD:7 \\ \hline
+        09:50:46 & msg\_sent & 2/3 & \texttt{982dccba} & 17/121 & --- & --- & --- & --- \\ \hline
+        09:51:12 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:55:17 & node\_connected & 2/-- & --- & --- & --- & \(-102.0\) & 7.8 & CRC:4 CAD:7 q=1 in=0 \\ \hline
+        09:56:17 & msg\_sent & 2/1 & \texttt{750723db} & 22/126 & --- & --- & --- & --- \\ \hline
+        09:58:16 & msg\_sent & 2/1 & \texttt{92a991dc} & 68/171 & --- & --- & --- & --- \\ \hline
+        09:58:50 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:19:03 & node\_connected & 2/-- & --- & --- & --- & \(-117.0\) & \(-4.0\) & q=3 in=2 \\ \hline
+        10:19:05 & msg\_delivered & 2/1 & \texttt{750723db} & --- & 1368544 & \(-117.0\) & \(-4.0\) & --- \\ \hline
+        10:19:06 & msg\_delivered & 2/1 & \texttt{92a991dc} & --- & 1250368 & \(-108.0\) & 3.0 & --- \\ \hline
+        10:19:10 & msg\_received & 2/1 & \texttt{93a22689} & 2/106 & --- & \(-113.0\) & \(-2.2\) & --- \\ \hline
+        10:19:15 & msg\_sent & 2/1 & \texttt{c7792b68} & 11/114 & --- & --- & --- & --- \\ \hline
+        10:19:20 & msg\_delivered & 2/1 & \texttt{c7792b68} & --- & 4434 & \(-109.0\) & 1.5 & --- \\ \hline
+        10:19:23 & msg\_sent & 2/1 & \texttt{9ca589a4} & 25/129 & --- & --- & --- & --- \\ \hline
+        10:19:29 & msg\_delivered & 2/1 & \texttt{9ca589a4} & --- & 6190 & \(-106.0\) & 2.8 & CAD:1 \\ \hline
+        10:19:30 & msg\_received & 2/1 & \texttt{5579b7e7} & 10/114 & --- & \(-104.0\) & 6.0 & CAD:1 \\ \hline
+        10:19:37 & msg\_received & 2/1 & \texttt{4f96f169} & 6/110 & --- & \(-109.0\) & 1.5 & CAD:2 \\ \hline
+        10:19:46 & msg\_received & 2/1 & \texttt{2e7781fb} & 22/126 & --- & \(-108.0\) & 2.2 & CAD:5 \\ \hline
+        10:19:55 & msg\_sent & 2/1 & \texttt{6494713b} & 35/139 & --- & --- & --- & --- \\ \hline
+        10:19:59 & msg\_delivered & 2/1 & \texttt{6494713b} & --- & 4888 & \(-110.0\) & 0.5 & CAD:5 \\ \hline
+        10:20:09 & msg\_sent & 2/1 & \texttt{740cee37} & 20/124 & --- & --- & --- & --- \\ \hline
+        10:20:13 & msg\_delivered & 2/1 & \texttt{740cee37} & --- & 4711 & \(-111.0\) & \(-2.0\) & CAD:5 \\ \hline
+        10:20:25 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:32:05 & node\_connected & 2/-- & --- & --- & --- & --- & --- & q=1 in=0 \\ \hline
+        10:32:11 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:32:12 & node\_connected & 2/-- & --- & --- & --- & --- & --- & CAD:1 q=1 in=0 \\ \hline
+        10:34:34 & msg\_delivered & 2/3 & \texttt{982dccba} & --- & 2627360 & \(-99.0\) & 9.8 & CAD:1 \\ \hline
+        10:34:36 & msg\_received & 2/3 & \texttt{5342c7da} & 24/128 & --- & --- & --- & --- \\ \hline
+        10:34:36 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:34:42 & node\_connected & 2/-- & --- & --- & --- & \(-109.0\) & 1.8 & CAD:2 q=0 in=0 \\ \hline
+        10:35:01 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:35:24 & node\_connected & 2/-- & --- & --- & --- & \(-98.0\) & 9.2 & CAD:2 q=0 in=0 \\ \hline
+        10:35:38 & msg\_sent & 2/3 & \texttt{89e16f24} & 16/120 & --- & --- & --- & --- \\ \hline
+        10:35:39 & msg\_received & 2/3 & \texttt{a545daa1} & 9/113 & --- & \(-94.0\) & 11.5 & CAD:3 \\ \hline
+        10:35:43 & msg\_delivered & 2/3 & \texttt{89e16f24} & --- & 6287 & \(-106.0\) & 5.2 & CAD:3 \\ \hline
+        10:35:56 & msg\_received & 2/3 & \texttt{aec9c735} & 3/107 & --- & \(-93.0\) & 11.2 & CAD:3 \\ \hline
+        10:36:01 & msg\_sent & 2/3 & \texttt{b5f174e5} & 37/141 & --- & --- & --- & --- \\ \hline
+        10:36:04 & msg\_delivered & 2/3 & \texttt{b5f174e5} & --- & 4384 & \(-93.0\) & 11.8 & CAD:3 \\ \hline
+        10:36:32 & msg\_received & 2/3 & \texttt{e9c1a8eb} & 32/136 & --- & \(-94.0\) & 12.0 & CAD:3 \\ \hline
+        10:36:51 & msg\_sent & 2/3 & \texttt{641812ce} & 20/124 & --- & --- & --- & --- \\ \hline
+        10:36:55 & msg\_delivered & 2/3 & \texttt{641812ce} & --- & 3521 & \(-94.0\) & 11.2 & CAD:3 \\ \hline
+        10:37:03 & msg\_received & 2/3 & \texttt{273cb63a} & 27/131 & --- & \(-98.0\) & 10.8 & CAD:3 \\ \hline
+        10:37:14 & msg\_sent & 2/3 & \texttt{6341b034} & 40/144 & --- & --- & --- & --- \\ \hline
+        10:37:19 & msg\_delivered & 2/3 & \texttt{6341b034} & --- & 4718 & \(-90.0\) & 12.0 & CAD:3 \\ \hline
+        10:37:19 & msg\_sent & 2/3 & \texttt{a42f5efa} & 8/112 & --- & --- & --- & --- \\ \hline
+        10:37:23 & msg\_delivered & 2/3 & \texttt{a42f5efa} & --- & 3476 & \(-97.0\) & 10.5 & CAD:4 \\ \hline
+        10:37:36 & msg\_received & 2/3 & \texttt{3819f8b2} & 14/118 & --- & \(-104.0\) & 6.5 & CAD:4 \\ \hline
+        10:37:48 & msg\_sent & 2/3 & \texttt{3a4f9501} & 48/152 & --- & --- & --- & --- \\ \hline
+        10:37:53 & msg\_delivered & 2/3 & \texttt{3a4f9501} & --- & 5142 & \(-96.0\) & 10.2 & CAD:5 \\ \hline
+        10:38:51 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+\end{longtable}
+}%
+
+\section{Node 3 on Android moto g35 5G}
+\label{sec:app_log_node3}
+{%
+\singlespacing
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|c|l|c|c|c|r|r|r|l|}
+    \caption{Field Telemetry Log for Node 3}\label{tab:app_log_node3} \\
+    \hline
+    \textbf{Time} & \textbf{Event} & \textbf{N/P} & \textbf{Msg ID} & \textbf{Bytes} & \textbf{Lat. ms} & \textbf{RSSI} & \textbf{SNR} & \textbf{Note} \\
+    \hline
+    \endfirsthead
+    \multicolumn{9}{l}{\footnotesize\textit{Table~\thetable\ continued}} \\
+    \hline
+    \textbf{Time} & \textbf{Event} & \textbf{N/P} & \textbf{Msg ID} & \textbf{Bytes} & \textbf{Lat. ms} & \textbf{RSSI} & \textbf{SNR} & \textbf{Note} \\
+    \hline
+    \endhead
+    \multicolumn{9}{r}{\footnotesize\textit{Continued on next page}} \\
+    \endfoot
+    \endlastfoot
+        09:36:13 & node\_connected & 2/-- & --- & --- & --- & --- & --- & CAD:1 q=0 in=0 \\ \hline
+        09:36:15 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:36:25 & node\_connected & 2/-- & --- & --- & --- & --- & --- & CAD:2 q=0 in=0 \\ \hline
+        09:36:30 & nearby\_paired & 2/2 & --- & --- & --- & --- & --- & --- \\ \hline
+        09:36:48 & node\_disconnected & 2/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:38:35 & node\_connected & 3/-- & --- & --- & --- & --- & --- & q=0 in=0 \\ \hline
+        09:38:38 & msg\_sent & 3/2 & \texttt{966b484d} & 2/106 & --- & --- & --- & --- \\ \hline
+        09:38:47 & msg\_delivered & 3/2 & \texttt{966b484d} & --- & 9796 & \(-13.0\) & 13.5 & CAD:4 \\ \hline
+        09:38:48 & msg\_received & 3/2 & \texttt{9aa8127a} & 5/109 & --- & \(-14.0\) & 12.5 & CAD:4 \\ \hline
+        09:40:14 & node\_disconnected & 3/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:41:54 & node\_connected & 3/-- & --- & --- & --- & \(-57.0\) & 12.5 & CAD:4 q=0 in=0 \\ \hline
+        09:42:40 & msg\_received & 3/2 & \texttt{cf8e8b46} & 11/115 & --- & \(-108.0\) & 2.8 & CAD:4 \\ \hline
+        09:42:48 & msg\_received & 3/2 & \texttt{259a73b3} & 11/115 & --- & \(-82.0\) & 13.5 & CAD:4 \\ \hline
+        09:43:13 & msg\_sent & 3/2 & \texttt{1fb77fbd} & 15/119 & --- & --- & --- & --- \\ \hline
+        09:43:17 & msg\_delivered & 3/2 & \texttt{1fb77fbd} & --- & 3449 & \(-87.0\) & 12.0 & CAD:4 \\ \hline
+        09:43:26 & msg\_sent & 3/2 & \texttt{f2702d3e} & 5/109 & --- & --- & --- & --- \\ \hline
+        09:43:29 & msg\_delivered & 3/2 & \texttt{f2702d3e} & --- & 3314 & \(-88.0\) & 13.8 & CAD:4 \\ \hline
+        09:43:32 & msg\_sent & 3/2 & \texttt{54fee9c2} & 14/118 & --- & --- & --- & --- \\ \hline
+        09:43:37 & msg\_delivered & 3/2 & \texttt{54fee9c2} & --- & 4870 & \(-88.0\) & 12.8 & CAD:4 \\ \hline
+        09:43:48 & msg\_received & 3/2 & \texttt{090a18d0} & 9/113 & --- & \(-87.0\) & 12.2 & CAD:4 \\ \hline
+        09:44:01 & msg\_received & 3/2 & \texttt{dcf30bf3} & 12/116 & --- & \(-86.0\) & 12.8 & CAD:4 \\ \hline
+        09:44:07 & msg\_sent & 3/2 & \texttt{1c9c9df5} & 4/108 & --- & --- & --- & --- \\ \hline
+        09:44:11 & msg\_delivered & 3/2 & \texttt{1c9c9df5} & --- & 4389 & \(-78.0\) & 12.5 & CAD:4 \\ \hline
+        09:44:18 & node\_disconnected & 3/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        09:45:06 & node\_connected & 3/-- & --- & --- & --- & \(-91.0\) & 12.0 & CAD:4 q=0 in=0 \\ \hline
+        09:47:10 & msg\_sent & 3/2 & \texttt{45f1fca8} & 5/109 & --- & --- & --- & --- \\ \hline
+        09:47:35 & msg\_delivered & 3/2 & \texttt{45f1fca8} & --- & 25260 & \(-115.0\) & \(-5.2\) & CRC:2 CAD:5 \\ \hline
+        09:48:22 & msg\_received & 3/2 & \texttt{0a6c3662} & 18/122 & --- & \(-107.0\) & 4.2 & CRC:2 CAD:6 \\ \hline
+        09:48:45 & msg\_sent & 3/2 & \texttt{d74f0e07} & 23/127 & --- & --- & --- & --- \\ \hline
+        09:48:49 & msg\_delivered & 3/2 & \texttt{d74f0e07} & --- & 3698 & \(-107.0\) & 4.0 & CRC:2 CAD:6 \\ \hline
+        09:48:53 & msg\_sent & 3/2 & \texttt{314c8d1a} & 10/114 & --- & --- & --- & --- \\ \hline
+        09:48:56 & msg\_received & 3/2 & \texttt{698f5e06} & 29/133 & --- & \(-105.0\) & 5.8 & CRC:2 CAD:9 \\ \hline
+        09:49:01 & msg\_delivered & 3/2 & \texttt{314c8d1a} & --- & 8372 & \(-110.0\) & 2.0 & CRC:2 CAD:9 \\ \hline
+        09:49:17 & msg\_received & 3/2 & \texttt{b361103b} & 35/139 & --- & \(-109.0\) & 3.0 & CRC:2 CAD:10 \\ \hline
+        09:50:02 & msg\_sent & 3/2 & \texttt{18f1029f} & 100/204 & --- & --- & --- & --- \\ \hline
+        09:50:07 & msg\_delivered & 3/2 & \texttt{18f1029f} & --- & 4691 & \(-105.0\) & 6.8 & CRC:2 CAD:10 \\ \hline
+        09:50:51 & node\_disconnected & 3/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:29:24 & node\_connected & 3/-- & --- & --- & --- & \(-107.0\) & 2.8 & q=0 in=1 \\ \hline
+        10:29:27 & msg\_received & 3/2 & \texttt{982dccba} & 17/121 & --- & \(-107.0\) & 2.8 & CAD:1 \\ \hline
+        10:29:28 & node\_disconnected & 3/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:29:37 & node\_connected & 3/-- & --- & --- & --- & \(-107.0\) & 2.8 & CAD:1 q=1 in=0 \\ \hline
+        10:29:43 & msg\_sent & 3/2 & \texttt{5342c7da} & 25/128 & --- & --- & --- & --- \\ \hline
+        10:30:30 & node\_disconnected & 3/-- & --- & --- & --- & --- & --- & --- \\ \hline
+        10:35:14 & node\_connected & 3/-- & --- & --- & --- & \(-100.0\) & 8.0 & q=1 in=1 \\ \hline
+        10:35:15 & msg\_delivered & 3/2 & \texttt{5342c7da} & --- & 331661 & \(-100.0\) & 8.0 & --- \\ \hline
+        10:35:36 & msg\_sent & 3/2 & \texttt{a545daa1} & 9/113 & --- & --- & --- & --- \\ \hline
+        10:35:41 & msg\_delivered & 3/2 & \texttt{a545daa1} & --- & 5006 & \(-97.0\) & 10.8 & CAD:3 \\ \hline
+        10:35:43 & msg\_received & 3/2 & \texttt{89e16f24} & 16/120 & --- & \(-101.0\) & 8.5 & CAD:3 \\ \hline
+        10:35:55 & msg\_sent & 3/2 & \texttt{aec9c735} & 3/107 & --- & --- & --- & --- \\ \hline
+        10:35:59 & msg\_delivered & 3/2 & \texttt{aec9c735} & --- & 4323 & \(-99.0\) & 9.5 & CAD:3 \\ \hline
+        10:36:05 & msg\_received & 3/2 & \texttt{b5f174e5} & 37/141 & --- & \(-101.0\) & 7.8 & CAD:3 \\ \hline
+        10:36:30 & msg\_sent & 3/2 & \texttt{e9c1a8eb} & 32/136 & --- & --- & --- & --- \\ \hline
+        10:36:34 & msg\_delivered & 3/2 & \texttt{e9c1a8eb} & --- & 4349 & \(-95.0\) & 11.2 & CAD:3 \\ \hline
+        10:36:56 & msg\_received & 3/2 & \texttt{641812ce} & 20/124 & --- & \(-99.0\) & 10.2 & CAD:3 \\ \hline
+        10:37:00 & msg\_sent & 3/2 & \texttt{273cb63a} & 27/131 & --- & --- & --- & --- \\ \hline
+        10:37:05 & msg\_delivered & 3/2 & \texttt{273cb63a} & --- & 4690 & \(-96.0\) & 11.0 & CAD:5 \\ \hline
+        10:37:19 & msg\_received & 3/2 & \texttt{6341b034} & 40/144 & --- & \(-96.0\) & 11.0 & CAD:6 \\ \hline
+        10:37:24 & msg\_received & 3/2 & \texttt{a42f5efa} & 8/112 & --- & \(-100.0\) & 9.0 & CAD:6 \\ \hline
+        10:37:35 & msg\_sent & 3/2 & \texttt{3819f8b2} & 14/118 & --- & --- & --- & --- \\ \hline
+        10:37:39 & msg\_delivered & 3/2 & \texttt{3819f8b2} & --- & 4161 & \(-103.0\) & 7.2 & CAD:6 \\ \hline
+        10:37:52 & msg\_received & 3/2 & \texttt{3a4f9501} & 48/152 & --- & \(-109.0\) & 2.5 & CAD:6 \\ \hline
+        10:38:03 & node\_disconnected & 3/-- & --- & --- & --- & --- & --- & --- \\ \hline
+\end{longtable}
+}%
