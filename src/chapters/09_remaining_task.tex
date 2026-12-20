@@ -61,3 +61,7 @@ The final month is allocated to analyzing all experimental logs, generating fina
         \hline
     \end{tabularx}
 \end{table}
+
+\section{Future Enhancements}
+\label{sec:rem_future}
+As shown in \Cref{fig:res_latency}, the current 2~s HTTP polling loop accounts for roughly 3~s to 4~s of the measured 3.9~s to 5.5~s end-to-end delivery latency, whereas the four-frame \gls{lora} radio exchange takes only 1.0~s to 1.25~s. As a future enhancement, the local node Wi-Fi API can replace periodic polling with event-driven WebSockets or Server-Sent Events so incoming messages and delivery confirmations push immediately to connected clients. Retaining the explicit \texttt{POST /v1/pull/ack} commit step and automatic reconnect across \texttt{MeshNode-<id>} access points will cut user-visible latency close to raw radio airtime without sacrificing flash durability or changing the over-the-air LoRa protocol.
