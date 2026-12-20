@@ -1,33 +1,122 @@
 \chapter{RESULTS AND ANALYSIS}
 \label{chap:results}
 
-\textit{Note: This chapter is reserved as a structured placeholder for the Mid-Term Report. Formal experimental datasets, physical range measurements, power-cut recovery timings, and four-node relay failover graphs will be inserted here once multi-node hardware relay integration and outdoor field trials are completed.}
+\section{Test Setup}
+\label{sec:results_setup}
+Field testing was carried out on 20~December~2026 across five outdoor locations in Tokha, Baniyatar, and Gongabu in Kathmandu, along with an indoor bench check. Three Heltec WiFi LoRa 32 V3 nodes running firmware \texttt{0.6.0-dev} were paired with a macOS laptop on Node~1 and two Android phones, \texttt{A001} on Node~2 and \texttt{moto g35 5G} on Node~3. All radios operated at \SI{866.0}{\mega\hertz}, \gls{sf}8, \SI{125}{\kilo\hertz} bandwidth, coding rate 4/5, and \SI{+15}{dBm} transmit power using stock handheld antennas held at approximately \SI{1.5}{\meter} height. Each client recorded metadata-only telemetry into a CSV log with zero plaintext or key material stored.
 
-\section{Planned Experimental Evaluation Matrix}
-\label{sec:results_placeholder_matrix}
-To ensure consistent data collection during final hardware evaluation, all measurements will be recorded under the six standardized test categories listed in \Cref{tab:results_plan}.
+\section{Direct Communication Results}
+\label{sec:results_direct}
+\Cref{tab:direct_comm_results} summarizes all bidirectional outdoor measurements across the five test locations.
 
 \begin{table}[H]
     \centering
-    \caption{Planned Experimental Evaluation Matrix}
-    \label{tab:results_plan}
-    \small
+    \caption{Measured Direct Communication Results}
+    \label{tab:direct_comm_results}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
     \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\raggedright\arraybackslash}X|}
+    \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}X|c|c|c|c|c|c|}
         \hline
-        \textbf{ID} & \textbf{Planned Result Section} & \textbf{Primary Metrics to Record and Plot} \\
+        \textbf{Distance} & \textbf{Condition} & \textbf{Path} & \textbf{Rx/Sent} & \textbf{PDR} & \textbf{Avg. RSSI} & \textbf{Avg. SNR} & \textbf{Avg. Latency} \\
         \hline
-        6.1 & Two-Node Direct Link Performance & Packet Delivery Ratio, RSSI, SNR, and end-to-end latency across 100~m--1.5~km campus distances. \\
+        129~m & Open LOS & N2 \(\rightarrow\) N3 & 4/4 & 100\% & \(-90.8\)~dBm & \(10.3\)~dB & 3.74~s \\
         \hline
-        6.2 & Cryptographic and Replay Verification & Measured HPKE seal/open time, tampered-AAD rejection rate, and post-reboot replay rejection checks. \\
+        129~m & Open LOS & N3 \(\rightarrow\) N2 & 4/4 & 100\% & \(-82.5\)~dBm & \(12.4\)~dB & 4.01~s \\
         \hline
-        6.3 & Power-Loss and 5-Hour Retry Recovery & Recovery success across forced mid-queue power cuts and cumulative active retry clock verification. \\
+        281~m & Park NLOS & N2 \(\rightarrow\) N3 & 3/3 & 100\% & \(-107.0\)~dBm & \(4.3\)~dB & 4.28~s \\
         \hline
-        6.4 & Wi-Fi Nearby SAS and Locator Learning & Pairing turnaround latency, Android/iOS/desktop compatibility, and zero-LoRa Tier~1--2 locator hit rate. \\
+        281~m & Park NLOS & N3 \(\rightarrow\) N2 & 4/4 & 100\% & \(-109.2\)~dBm & \(2.0\)~dB & 5.59~s \\
         \hline
-        6.5 & One-Hop Hardware Relay Forwarding & Direct vs.\ relayed PDR and two-hop end-to-end delivery latency around obstructed concrete buildings. \\
+        555~m & Urban NLOS & N1 \(\rightarrow\) N2 & 4/4 & 100\% & \(-108.5\)~dBm & \(1.9\)~dB & 6.04~s \\
         \hline
-        6.6 & Four-Node Route Failure and Repair & Route recovery time \(T_{\mathrm{recovery}}\) and packet loss during forced Relay~B shutdown and switchover to Relay~C. \\
+        555~m & Urban NLOS & N2 \(\rightarrow\) N1 & 4/4 & 100\% & \(-113.0\)~dBm & \(-1.5\)~dB & 5.06~s \\
+        \hline
+        741~m & Elevated NLOS & N2 \(\rightarrow\) N3 & 6/6 & 100\% & \(-101.0\)~dBm & \(8.2\)~dB & 4.59~s \\
+        \hline
+        741~m & Elevated NLOS & N3 \(\rightarrow\) N2 & 5/5 & 100\% & \(-96.6\)~dBm & \(10.4\)~dB & 4.51~s \\
+        \hline
+        2.41~km & Dense Urban NLOS & N2 \(\rightarrow\) N1 & 0/2 & 0\%* & --- & --- & Queued \\
+        \hline
+        2.41~km & Dense Urban NLOS & N1 \(\rightarrow\) N2 & 0/1 & 0\%* & --- & --- & Queued \\
         \hline
     \end{tabularx}
 \end{table}
+
+\noindent\textit{*At 2.41~km, live transmission failed due to dense urban blockage, so all three messages were stored in the persistent LittleFS queue; both N2 \(\rightarrow\) N1 messages delivered automatically once the nodes moved to 555~m.}
+
+All 34 live in-range messages across 129~m, 281~m, 555~m, and 741~m reached their destination, giving 100\% bidirectional delivery across every working test location. Seven hardware \gls{crc} errors occurred only at obstructed link edges, with six at 281~m and one at 555~m, and all were recovered automatically through firmware retransmissions without duplicate or corrupted messages. At 2.41~km between Tokha and Gongabu, thick multi-story concrete buildings and a roughly \SI{35}{\meter} terrain drop blocked the direct link completely, establishing a clear urban \gls{nlos} cutoff beyond the \SI{141}{dB} link budget.
+
+\section{Signal Quality Analysis}
+\label{sec:results_signal}
+The combined average \gls{rssi} decreased from \SI{-86.7}{dBm} at 129~m under open line-of-sight at Bhutkhel Ground to \SI{-108.1}{dBm} at 281~m through park trees and \SI{-110.8}{dBm} at 555~m across dense concrete buildings along Baniyatar Road. At 741~m across Sahu Hanuman Prasad Road, average \gls{rssi} improved to \SI{-98.8}{dBm} and average \gls{snr} rose to \SI{9.3}{dB} because an approximately \SI{18}{\meter} downhill slope cleared nearby rooftops, showing that elevation and line-of-sight clearance affect urban \gls{lora} links more strongly than horizontal distance alone.
+
+Individual packets decoded cleanly even below the \SI{0}{dB} thermal noise floor, reaching a minimum of \SI{-118.0}{dBm} at \SI{-5.5}{dB} \gls{snr} at 281~m and \SI{-120.0}{dBm} at \SI{-9.2}{dB} \gls{snr} at 555~m. That weakest reception sat only \SI{0.8}{dB} above the SX1262 \gls{sf}8 demodulation threshold of \SI{-10.0}{dB} and \SI{6.0}{dB} above its \SI{-126.0}{dBm} sensitivity limit, confirming that the link remained usable right down to its physical radio boundary before failing at 2.41~km. \Cref{fig:res_rssi,fig:res_snr,fig:res_pdr} plot the measured signal strength, signal-to-noise ratio, and delivery ratio across all field distances.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig6_1_rssi_vs_distance.png}
+    \caption{Average RSSI versus test distance.}
+    \label{fig:res_rssi}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig6_2_snr_vs_distance.png}
+    \caption{Average SNR versus test distance.}
+    \label{fig:res_snr}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig6_3_pdr_vs_distance.png}
+    \caption{Packet delivery ratio across five test distances.}
+    \label{fig:res_pdr}
+\end{figure}
+
+\section{Delivery Latency and Payload Size}
+\label{sec:results_latency}
+Typical in-range end-to-end delivery took 3.9~s to 5.5~s across all working distances, with an overall measured range of 3.28~s to 8.42~s. The four-frame \gls{lora} radio exchange consisting of \texttt{DATA}, \texttt{CUSTODY\_ACK}, \texttt{DELIVERY\_ACK}, and the return \texttt{CUSTODY\_ACK} accounts for only about 1.0~s to 1.25~s of airtime; the remaining 3~s to 4~s comes from the client application's 2~s Wi-Fi polling cycle. Increasing message length from 20~bytes, which occupies 124~bytes on air and averaged 4.12~s, to the 100-byte maximum, which occupies 204~bytes on air and averaged 4.69~s at \SI{-105.0}{dBm}, added only 0.20~s of \gls{lora} airtime. This confirms that payload size up to the 100-byte limit has minimal effect on user-visible latency, as illustrated in \Cref{fig:res_latency}. Messages of 101~bytes or more are rejected before transmission.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig6_4_latency_distance_payload.png}
+    \caption{Average end-to-end delivery latency by distance and message size.}
+    \label{fig:res_latency}
+\end{figure}
+
+\section{Working Limits and Failure Boundaries}
+\label{sec:results_boundaries}
+\Cref{tab:working_boundaries} summarizes the verified working ranges and measured failure boundaries across radio, payload, flash storage, reconnect timing, and security dimensions. \Cref{fig:res_boundaries} plots all 83 captured field packets against the SX1262 sensitivity and demodulation limits.
+
+\begin{table}[H]
+    \centering
+    \caption{Summary of Working Limits and Failure Boundaries}
+    \label{tab:working_boundaries}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.19\textwidth}|>{\raggedright\arraybackslash}p{0.40\textwidth}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Parameter} & \textbf{Working Range} & \textbf{Failure Boundary} \\
+        \hline
+        RSSI / SNR & \(-12\) to \(-120\)~dBm; \(+13.8\) to \(-9.2\)~dB & Below \(-126\)~dBm or \(-10.0\)~dB SNR SX1262 limit. \\
+        \hline
+        Outdoor Range & 129~m LOS; 281--741~m urban NLOS, 100\% PDR & 2.41~km dense urban NLOS, 0\% live PDR. \\
+        \hline
+        Payload Size & 1--100~B plaintext, 105--204~B wire packet & 101~B or more rejected client-side; over 220~B dropped. \\
+        \hline
+        Queue Capacity & Up to 8 outgoing, 12 incoming, 5~h retention & 9th queued packet returns \texttt{QueueFull}; over 5~h expires. \\
+        \hline
+        Reconnect Window & 5~min or more after entering slow-retry mode & Under 5~min between slow-retry ticks delays delivery. \\
+        \hline
+        Security & 100\% HPKE-authenticated; 0 plaintext logged & Tampered, replayed, or wrong-key packets rejected. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/diagrams/fig6_6_link_budget_and_boundaries.png}
+    \caption{Measured RSSI versus SNR across 83 field packets.}
+    \label{fig:res_boundaries}
+\end{figure}
