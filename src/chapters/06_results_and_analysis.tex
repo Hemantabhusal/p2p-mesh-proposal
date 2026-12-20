@@ -3,7 +3,14 @@
 
 \section{Test Setup}
 \label{sec:results_setup}
-Field testing was carried out on 20~December~2026 across five outdoor locations in Tokha, Baniyatar, and Gongabu in Kathmandu, along with an indoor bench check. Three Heltec WiFi LoRa 32 V3 nodes running firmware \texttt{0.6.0-dev} were paired with a macOS laptop on Node~1 and two Android phones, \texttt{A001} on Node~2 and \texttt{moto g35 5G} on Node~3. All radios operated at \SI{866.0}{\mega\hertz}, \gls{sf}8, \SI{125}{\kilo\hertz} bandwidth, coding rate 4/5, and \SI{+15}{dBm} transmit power using stock handheld antennas held at approximately \SI{1.5}{\meter} height. Each client recorded metadata-only telemetry into a CSV log with zero plaintext or key material stored.
+Field testing was carried out on 20~December~2026 across five outdoor locations in Tokha, Baniyatar, and Gongabu in Kathmandu, along with an indoor bench check. Three Heltec WiFi LoRa 32 V3 nodes running firmware \texttt{0.6.0-dev} were paired with a macOS laptop on Node~1 and two Android phones, \texttt{A001} on Node~2 and \texttt{moto g35 5G} on Node~3. All radios operated at \SI{866.0}{\mega\hertz}, \gls{sf}8, \SI{125}{\kilo\hertz} bandwidth, coding rate 4/5, and \SI{+15}{dBm} transmit power using stock handheld antennas held at approximately \SI{1.5}{\meter} height. Each client recorded metadata-only telemetry into a CSV log with zero plaintext or key material stored. \Cref{fig:res_maps} shows all five satellite-measured field paths from 129~m to 2.41~km.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{assets/images/fig6_0_field_test_maps.png}
+    \caption{Outdoor field test locations and link paths.}
+    \label{fig:res_maps}
+\end{figure}
 
 \section{Direct Communication Results}
 \label{sec:results_direct}
