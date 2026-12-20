@@ -393,7 +393,14 @@ The HTTP transport in \texttt{internal/client} sets \texttt{DisableKeepAlives = 
 
 \subsection{Cross-Platform Desktop, Android, and iOS Support}
 \label{sec:impl_client_mobile}
-The GUI adapts cleanly between a two-pane desktop view and a two-screen mobile navigation view. On Android, a custom \texttt{touchSendButton} triggers message submission on \texttt{TouchDown} so the soft keyboard does not swallow taps, \texttt{AndroidManifest.xml} declares multicast and Wi-Fi permissions, and a UDP route probe paired with \texttt{RegisterProxy} fixes Android \gls{mdns} discovery. On iOS, \texttt{client/scripts/patch\_ios\_plist.sh} injects local-network and Bonjour \texttt{\_meshnearby.\_tcp} usage keys into \texttt{Info.plist}.
+The GUI adapts cleanly between the two-pane desktop view shown in \Cref{fig:client_desktop_gui} and a two-screen mobile navigation view. On Android, a custom \texttt{touchSendButton} triggers message submission on \texttt{TouchDown} so the soft keyboard does not swallow taps, \texttt{AndroidManifest.xml} declares multicast and Wi-Fi permissions, and a UDP route probe paired with \texttt{RegisterProxy} fixes Android \gls{mdns} discovery. On iOS, \texttt{client/scripts/patch\_ios\_plist.sh} injects local-network and Bonjour \texttt{\_meshnearby.\_tcp} usage keys into \texttt{Info.plist}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{assets/images/client_desktop_gui.png}
+    \caption{Desktop client messaging interface.}
+    \label{fig:client_desktop_gui}
+\end{figure}
 
 \section{Build, Flash, and Automated Verification}
 \label{sec:impl_verification}
