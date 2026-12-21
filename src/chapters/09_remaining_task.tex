@@ -1,67 +1,41 @@
 \chapter{REMAINING TASK}
 \label{chap:remaining}
 
-With two-node LoRa radio messaging, authenticated HPKE encryption, atomic LittleFS persistence, dual-layer acknowledgements, onboard OLED status telemetry, Wi-Fi Nearby pairing, mobile adaptation, and the host-tested \gls{etx} route selector completed before the mid-term evaluation, the second half of the project focuses on multi-node hardware integration and formal field testing.
+Direct encrypted \gls{lora} messaging across three nodes, outdoor direct-link evaluation (129~m to 2.41~km), authenticated \gls{hpke} encryption, atomic LittleFS persistence, dual-layer acknowledgements, onboard OLED telemetry, Wi-Fi Nearby pairing, cross-platform desktop and Android clients, and the host-tested \gls{etx} route selector are already implemented. The remaining engineering work focuses strictly on integrating multi-hop relay forwarding and route repair into live firmware and evaluating the four-node mesh outdoors.
 
 \section{One-Hop Hardware Relay Forwarding}
 \label{sec:rem_phase5}
-The first post-mid-term milestone integrates one-hop forwarding into the live ESP32-S3 firmware on a third Heltec node acting as Relay~B. Key tasks include:
+The next firmware step adds one-hop forwarding on an intermediate Heltec node acting as Relay~B:
 \begin{itemize}
-    \item Checking \texttt{NextHopNode == SelfID} and \texttt{DestNode != SelfID} inside the radio receive dispatch routine while verifying \texttt{TTL > 0}.
-    \item Adding a bounded RAM forwarding deduplication cache keyed by \texttt{SourceNode} and \texttt{MessageID} so relayed frames are never looped or duplicated.
-    \item Issuing a hop-level \texttt{CUSTODY\_ACK} back to the previous hop, setting \texttt{Flags.Relayed = 1}, decrementing \texttt{TTL}, rewriting \texttt{NextHopNode = DestNode}, and forwarding through the existing CAD/LBT scheduler without touching the encrypted payload or 40-byte \texttt{AAD}.
-    \item Forwarding encrypted \texttt{DELIVERY\_ACK} receipts symmetrically along the reverse relay hop so end-to-end confirmation works seamlessly across relayed paths.
+    \item Check \texttt{NextHopNode == SelfID} and \texttt{DestNode != SelfID} with \texttt{TTL > 0} in the radio receive dispatch path.
+    \item Maintain a bounded RAM forwarding deduplication cache keyed by \texttt{SourceNode} and \texttt{MessageID} so relayed packets cannot loop or duplicate.
+    \item Return a hop-level \texttt{CUSTODY\_ACK} to the previous hop, set \texttt{Flags.Relayed = 1}, decrement \texttt{TTL}, rewrite \texttt{NextHopNode = DestNode}, and queue forwarding through the existing CAD/LBT scheduler without modifying the encrypted payload or 40-byte \texttt{AAD}.
+    \item Forward encrypted \texttt{DELIVERY\_ACK} packets along the reverse relay hop so end-to-end confirmation works across relayed links.
 \end{itemize}
 
 \section{Four-Node Route Failure Detection and ETX Repair}
 \label{sec:rem_phase6}
-The second milestone connects our already host-tested \texttt{routing.cpp} selector to live radio link observations across all four hardware boards A, B, C, and Z:
+The second firmware step connects the host-tested \gls{etx} route selector to live radio link observations across all four boards (Nodes A, B, C, and Z):
 \begin{itemize}
-    \item Implementing lightweight periodic \texttt{HELLO} link probes and tracking rolling transmission \(N_{\mathrm{tx}}\) and acknowledgement \(N_{\mathrm{ack}}\) counts per neighbor to populate \texttt{LinkObservation} timestamps.
-    \item Implementing bounded on-demand \texttt{ROUTE\_REQ} and \texttt{ROUTE\_REPLY} control handlers triggered when consecutive \texttt{CUSTODY\_ACK} timeouts or stale link observations indicate that a direct path or primary relay has failed.
-    \item Validating the 10\% \gls{etx} switching hysteresis in hardware by powering off Relay~B mid-conversation and verifying automatic failover to Relay~C without losing queued LittleFS messages.
+    \item Transmit periodic \texttt{HELLO} probes and maintain rolling transmission (\(N_{\mathrm{tx}}\)) and acknowledgement (\(N_{\mathrm{ack}}\)) counts per neighbor for link-quality freshness.
+    \item Implement bounded on-demand \texttt{ROUTE\_REQ} and \texttt{ROUTE\_REPLY} handlers triggered when consecutive \texttt{CUSTODY\_ACK} timeouts or stale link observations signal that a direct link or primary relay has failed.
+    \item Verify the 10\% \gls{etx} switching hysteresis on hardware by cutting power to Relay~B mid-session and confirming automatic switchover to Relay~C without losing queued LittleFS packets.
 \end{itemize}
 
-\section{Mobile and Wi-Fi Nearby Multi-Device Field Trial}
-\label{sec:rem_mobile}
-Although desktop, Android, and iOS builds compile and pass local tests, we will run end-to-end multi-device usability checks pairing Android, iOS, and Linux clients across different Wi-Fi networks and switching seamlessly between \texttt{MeshNode-<id>} access points without restarting the app.
-
-\section{Formal Outdoor Range and Performance Evaluation}
+\section{Multi-Node Outdoor Range and Performance Evaluation}
 \label{sec:rem_phase7}
-Once all four nodes run the integrated relay and route-repair firmware, we will conduct additional multi-node campus and outdoor experiments to expand \Cref{chap:results}:
+Once all four nodes run the integrated relay and route-repair firmware, outdoor tests will expand \Cref{chap:results} with multi-node measurements:
 \begin{itemize}
-    \item Measuring RSSI, SNR, PDR, and end-to-end delivery latency across graded line-of-sight and obstructed building-to-building distances.
-    \item Verifying battery endurance under continuous SoftAP + \gls{lora} RX + periodic text traffic on 3.7~V LiPo cells.
-    \item Recording route recovery time \(T_{\mathrm{recovery}}\) and packet continuity across repeated forced relay outages.
+    \item Compare direct versus one-hop relayed PDR, \gls{rssi}, \gls{snr}, and end-to-end latency across obstructed building-to-building paths.
+    \item Measure battery runtime under continuous SoftAP, \gls{lora} receive, and periodic messaging load on 3.7~V LiPo cells.
+    \item Record route recovery time \(T_{\mathrm{recovery}}\) and packet continuity across repeated forced relay power cuts.
 \end{itemize}
-
-\section{Final Documentation and Demonstration Preparation}
-\label{sec:rem_final}
-The final month is allocated to analyzing all experimental logs, generating final empirical plots for \Cref{chap:results}, packaging reproducible firmware binaries and client builds, and preparing the four-node live hardware demonstration for the final defense. \Cref{tab:remaining_checklist} summarizes the post-mid-term work plan.
-
-\begin{table}[H]
-    \centering
-    \caption{Summary of Remaining Project Tasks}
-    \label{tab:remaining_checklist}
-    \small
-    \renewcommand{\arraystretch}{1.2}
-    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{0.23\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}p{0.16\textwidth}|>{\raggedright\arraybackslash}X|}
-        \hline
-        \textbf{Work Package} & \textbf{Target Window} & \textbf{Nodes} & \textbf{Completion Criterion} \\
-        \hline
-        One-Hop Hardware Relay & Month~7 & 3: A--B--Z & Obstructed direct chat delivered and acknowledged via Relay~B. \\
-        \hline
-        Four-Node ETX Route Repair & Month~7--8 & 4: A--B/C--Z & Forced Relay~B power-off switches automatically to Relay~C. \\
-        \hline
-        Multi-OS Mobile Trial & Month~8 & 2--4 & Verified QR + Nearby SAS + chat across Android, iOS, desktop. \\
-        \hline
-        Outdoor Field Evaluation & Month~8--9 & 4 & Multi-node relay PDR, battery endurance, and failover metrics added to Ch.~6. \\
-        \hline
-        Final Report and Demo & Month~9 & 4 & Final thesis submission and live four-node defense demo. \\
-        \hline
-    \end{tabularx}
-\end{table}
 
 \section{Future Enhancements}
 \label{sec:rem_future}
-As shown in \Cref{fig:res_latency}, the current 2~s HTTP polling loop accounts for roughly 3~s to 4~s of the measured 3.9~s to 5.5~s end-to-end delivery latency, whereas the four-frame \gls{lora} radio exchange takes only 1.0~s to 1.25~s. As a future enhancement, the local node Wi-Fi API can replace periodic polling with event-driven WebSockets or Server-Sent Events so incoming messages and delivery confirmations push immediately to connected clients. Retaining the explicit \texttt{POST /v1/pull/ack} commit step and automatic reconnect across \texttt{MeshNode-<id>} access points will cut user-visible latency close to raw radio airtime without sacrificing flash durability or changing the over-the-air LoRa protocol.
+Because the core encrypted transport layer and store-and-forward node architecture are already built, several practical extensions can be added without redesigning the protocol:
+\begin{itemize}
+    \item Event-driven Wi-Fi push: Replacing periodic HTTP polling on the local node API with WebSockets or Server-Sent Events would push incoming frames and delivery receipts immediately, cutting user-visible latency close to raw \gls{lora} airtime while keeping flash durability and \texttt{POST /v1/pull/ack} semantics intact.
+    \item Solar-powered elevated relay nodes: Placing weatherproof, solar-charged nodes with dedicated high-gain antennas on rooftops or hilltops would extend unattended relay coverage well beyond ground-level handheld links.
+    \item Field sensor and alert integration: Spare ESP32-S3 GPIOs allow remote or elevated nodes to connect peripherals such as GPS modules, temperature sensors, or water-level gauges, delivering automated weather or flood-warning messages directly to users' phones and laptops over the offline mesh.
+\end{itemize}

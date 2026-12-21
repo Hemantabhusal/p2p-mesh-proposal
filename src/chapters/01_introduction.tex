@@ -3,27 +3,27 @@
 
 \section{Background}
 \label{sec:background}
-Everyday text messaging depends almost entirely on centralized infrastructure such as cellular towers, fiber backbones, power grids, and remote cloud servers. As long as electricity and mobile networks stay online, modern messaging apps work well. However, these centralized systems fail quickly during earthquakes, floods, landslides, prolonged power cuts, or travel across remote mountainous areas where mobile coverage is weak or absent.
+Conventional messaging relies on cellular base stations, power grids, and remote cloud servers. During earthquakes, floods, landslides, or extended power outages, those centralized links fail when local coordination matters most, and many remote regions of Nepal lack cellular coverage altogether.
 
-Sub-gigahertz \gls{lora} radio offers a practical physical layer for offline communication in such environments~\cite{semtechLoraDesignGuide}. Using \gls{css} modulation, low-cost \gls{lora} transceivers can carry short packets over hundreds of meters in dense urban areas and several kilometers over open terrain while consuming very little power. In Nepal, the \gls{nta} permits unlicensed short-range radio operation in the \SI{865}{\mega\hertz}--\SI{868}{\mega\hertz} band~\cite{ntaRadioFrequencyPolicy2080}, allowing independent devices to communicate at \SI{866.0}{\mega\hertz} without telecom subscriptions or base stations.
+Sub-gigahertz \gls{lora} radio provides a low-power physical layer for short text exchange without telecom infrastructure~\cite{semtechLoraDesignGuide}. Using \gls{css} modulation, \gls{lora} transceivers trade high throughput for long range and strong noise immunity. Under the \gls{nta} Radio Frequency Policy 2080, unlicensed short-range radio operation is permitted in Nepal across \SI{865}{\mega\hertz}--\SI{868}{\mega\hertz}~\cite{ntaRadioFrequencyPolicy2080}, enabling direct peer-to-peer links at \SI{866.0}{\mega\hertz}.
 
-This project presents a Secure Offline-First LoRa Mesh Communication System. Instead of requiring an internet gateway like LoRaWAN or storing user private keys on shared radio hardware, the system separates wireless transport from cryptographic trust. Portable Heltec WiFi LoRa 32 V3 hardware nodes carry encrypted packets over \SI{866.0}{\mega\hertz} \gls{lora}, while a cross-platform Go and Fyne client app running on each user's laptop or smartphone performs all contact pairing, encryption, decryption, and local chat storage.
+This project builds a Secure Offline-First LoRa Mesh Communication System that separates wireless transport from cryptographic trust. Portable Heltec WiFi LoRa 32 V3 nodes forward encrypted packets over \SI{866.0}{\mega\hertz} \gls{lora} and host local Wi-Fi hotspots, while a cross-platform Go and Fyne client on each user's laptop or phone handles pairing, encryption, decryption, and local chat storage.
 
 \section{Motivation}
 \label{sec:motivation}
-Nepal faces recurring natural hazards including earthquakes, monsoon floods, and road blockages in hilly districts. In the first hours after a disaster, mobile base stations lose backup power or become overloaded, leaving families, field teams, and campus responders unable to send even a short text update. Trekking groups, rural health posts, and field engineering teams experience the same communication gap every day outside cellular zones.
+Earthquakes, monsoon floods, and landslides frequently knock out cellular power and backhaul across Nepal, leaving families, campus teams, and rural responders unable to send basic status updates. Trekking groups and field engineers face the same gap outside cellular zones.
 
-While several off-grid messaging tools exist, most either treat encryption as a shared group password, require internet access during initial registration, or drop messages silently whenever a receiver temporarily goes out of range. Our motivation is to build a simple, open, and self-contained text messaging system that works completely offline from initial contact setup to verified message delivery, protects privacy even if a relay node is lost or stolen, and survives sudden power cuts without losing pending messages.
+Most existing off-grid messengers either rely on shared group passwords, require internet access during setup, or silently lose messages when a peer drops out of range or loses power. This project builds an open, self-contained text messenger that pairs contacts offline, protects privacy even if a relay board is captured, and holds queued messages safely across power cuts until verified delivery.
 
 \section{Problem Definition}
 \label{sec:problem_definition}
-Building a dependable offline text messenger over low-bandwidth \gls{lora} hardware introduces four linked engineering problems that existing student prototypes and consumer apps rarely solve together:
+Building a dependable offline messenger over narrowband \gls{lora} hardware poses four core engineering challenges:
 
 \begin{enumerate}
-    \item Trust and privacy on shared hardware: If encryption keys live inside the \gls{lora} radio board, anyone who steals or borrows a relay node can read or forge user messages. Private keys must remain strictly on the user's personal device while still allowing intermediate nodes to route packets.
-    \item Tight airtime and packet size limits: Sub-GHz \gls{lora} links carry small frames of at most 220~bytes in our protocol and take hundreds of milliseconds per packet. Heavy routing floods, multi-round cryptographic handshakes, or large headers quickly congest the channel.
-    \item Intermittent connectivity and power loss: In real field use, nodes lose power or go out of range for hours. RAM-only queues erase undelivered messages on reboot, and simple hop-level radio acknowledgements give users a false sense of delivery if the recipient's phone is disconnected from its node.
-    \item Link failure and route oscillation: Direct radio links frequently fail when buildings or terrain block line of sight. Unbounded multi-hop flooding wastes battery and airtime, while naive route switching causes packets to bounce back and forth between unstable links.
+    \item Trust on shared hardware: Storing encryption keys on a \gls{lora} board exposes messages if a relay node is lost or stolen. Private keys must stay strictly on the user's personal device while intermediate nodes still route packets.
+    \item Tight packet and airtime limits: Sub-GHz \gls{lora} frames are small (capped at 220~bytes in our protocol) and spend hundreds of milliseconds on air, so routing floods, multi-round handshakes, or bloated headers quickly congest the channel.
+    \item Intermittent links and power loss: Nodes routinely go out of range or lose power. RAM-only queues erase pending messages on reboot, and hop-level radio receipts mislead users if the recipient's phone is disconnected from its node.
+    \item Obstructed links and route flapping: Buildings and terrain frequently break direct paths. Unbounded flooding wastes airtime and battery, while naive failover oscillates across marginal links.
 \end{enumerate}
 
 \section{Objectives}
@@ -37,25 +37,23 @@ The objectives of this project are:
 
 \section{Project Scope and Applications}
 \label{sec:scope}
-The scope of this project covers end-to-end short UTF-8 text messaging of up to 100~bytes per message between paired users across desktop, Android, and iOS devices connected to portable Heltec WiFi LoRa 32 V3 nodes. All contact pairing, identity storage, encryption, packet queueing, radio transmission, and status monitoring operate with zero internet or cellular connectivity.
-
-Practical applications include:
+The project supports end-to-end encrypted UTF-8 text messaging (up to 100~bytes per message) across desktop, Android, and iOS clients connected to portable Heltec WiFi LoRa 32 V3 nodes, with zero internet or cellular dependency from contact pairing through delivery confirmation. Target use cases include:
 \begin{itemize}
-    \item Post-disaster coordination: Exchanging short status check-ins, location notes, and supply requests across neighborhoods or campuses when cellular networks go down.
-    \item Remote field and trekking teams: Keeping small survey, engineering, or trekking groups connected in hilly areas without mobile towers.
-    \item Campus and community backup links: Operating low-cost, battery-powered local message relays across academic buildings or rural communities.
+    \item Post-disaster coordination: Short status check-ins, location notes, and supply updates across campuses or neighborhoods during cellular outages.
+    \item Remote field and trekking teams: Local text messaging for survey, engineering, or trekking groups beyond mobile coverage.
+    \item Campus and community backup links: Low-cost, battery-powered local relays connecting nearby buildings or rural stations.
 \end{itemize}
 
 \section{System Limitations}
 \label{sec:limitations}
-To keep the system simple, predictable, and verifiable within our hardware and airtime budget, the following intentional limitations apply:
+To keep airtime, memory, and verification predictable, the system enforces four intentional boundaries:
 \begin{itemize}
-    \item Text-only communication: Voice streaming, images, and large file transfers are out of scope because \gls{lora} bandwidth at \SI{125}{\kilo\hertz} and \gls{sf} 8 cannot sustain continuous real-time audio or bulk media.
-    \item Bounded topology depth: Routing is intentionally capped at direct delivery or one intermediate relay hop across up to four testbed nodes rather than arbitrary city-scale multi-hop graphs.
-    \item Local multi-user capacity: Each hardware node serves up to three simultaneous Wi-Fi client sessions and holds 8 durable outbound slots and 12 inbound mailbox slots in flash storage.
-    \item Mid-term scope boundary: Direct two-node encrypted messaging, atomic LittleFS durability, 5-hour retry scheduling, OLED telemetry, mobile UI, Wi-Fi Nearby pairing, and the host-tested \gls{etx} routing module are implemented; hardware integration of one-hop relay forwarding and four-node outdoor testing remain for the post-mid-term stage.
+    \item Text-only traffic: Voice, images, and bulk files are excluded because \SI{125}{\kilo\hertz} \gls{sf}8 \gls{lora} cannot sustain real-time media.
+    \item Bounded topology: Routing is limited to direct delivery or one intermediate relay across a four-node testbed rather than city-scale multi-hop graphs.
+    \item Bounded node capacity: Each board serves up to three concurrent Wi-Fi sessions and stores at most 8 outbound and 12 inbound flash slots.
+    \item Current stage boundary: Three-node direct encrypted messaging, atomic LittleFS persistence, 5-hour retry scheduling, OLED status pages, desktop and mobile clients, Wi-Fi Nearby pairing, outdoor direct-link trials, and the host-tested \gls{etx} route selector are implemented; hardware one-hop relay forwarding and four-node failover evaluation remain for the final stage.
 \end{itemize}
 
 \section{Organization of the Report}
 \label{sec:report_org}
-The rest of this mid-term report is organized as follows. \Cref{chap:lit_review} reviews wireless mesh routing protocols, \gls{lora} communication, existing offline messengers, delay-tolerant networking, authenticated encryption, and \gls{etx} metrics. \Cref{chap:requirements} defines the functional, non-functional, hardware, and software requirements along with a feasibility study. \Cref{chap:methodology} presents the complete system architecture, hardware design, Protocol Version~2 specification, operational flowcharts, algorithms, cryptographic pipeline, and Time-on-Air analysis. \Cref{chap:implementation} documents the hardware, firmware, and Go client implementations completed up to the mid-term stage. \Cref{chap:results} presents the outdoor field measurements, signal quality analysis, latency breakdown, and working limits of the implemented system. \Cref{chap:timeline} presents the nine-month project schedule, \Cref{chap:budget} itemizes the estimated hardware budget, and \Cref{chap:remaining} outlines the remaining tasks for relay integration, route repair, and outdoor field evaluation, followed by References and Appendix~\ref{app:field_logs} containing the field test telemetry logs.
+\Cref{chap:lit_review} reviews mesh routing, \gls{lora} transport, store-and-forward messaging, authenticated encryption, and local discovery. \Cref{chap:requirements} defines system requirements and feasibility. \Cref{chap:methodology} details the system architecture, Protocol Version~2 framing, operational flowcharts, algorithms, \gls{hpke} security, and Time-on-Air analysis. \Cref{chap:implementation} documents the hardware, firmware, and Go client implementation. \Cref{chap:results} presents the outdoor field measurements, signal analysis, latency breakdown, and operating limits. \Cref{chap:timeline} and \Cref{chap:budget} summarize the nine-month schedule and hardware budget, and \Cref{chap:remaining} outlines remaining multi-node tasks and future enhancements, followed by References.

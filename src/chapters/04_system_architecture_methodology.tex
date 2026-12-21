@@ -3,9 +3,9 @@
 
 \section{Working Principle}
 \label{sec:working_principle}
-The system uses a client-assisted hub architecture that cleanly separates cryptographic trust from wireless transport. Each user installs a cross-platform Go and Fyne client application on their laptop or smartphone. All long-term X25519 identity keys, verified contact books, and decrypted chat histories live exclusively on the user's personal device.
+The system follows a client-assisted hub architecture that keeps cryptographic trust separate from wireless transport. Each user runs a cross-platform Go and Fyne application on a personal laptop or smartphone. All long-term X25519 identity keys, verified contact cards, and decrypted chat histories stay strictly on that personal device.
 
-Hardware \gls{lora} nodes built on the Heltec WiFi LoRa 32 V3 board act as local wireless hubs and store-and-forward relays. Each node creates a standalone 2.4~GHz Wi-Fi access point named \texttt{MeshNode-<id>} at \texttt{192.168.4.1} and accepts ciphertext-only packets from up to three local client devices over a Bearer-token-authenticated HTTP API. The node never sees plaintext messages and never holds user private keys; it only inspects the 44-byte Protocol Version~2 outer header to persist, schedule, acknowledge, or forward packets over \SI{866.0}{\mega\hertz} \gls{lora}. \Cref{fig:layered_arch} shows the separation between the trusted user device and the ciphertext-only mesh node.
+Hardware \gls{lora} nodes built on the Heltec WiFi LoRa 32 V3 board serve as local wireless hubs and store-and-forward relays. Each node hosts a standalone 2.4~GHz Wi-Fi access point named \texttt{MeshNode-<id>} at \texttt{192.168.4.1} and accepts ciphertext-only packets from up to three local clients over a Bearer-authenticated HTTP API. Because a node never sees plaintext or private user keys, it relies solely on the 44-byte Protocol Version~2 outer header to store, schedule, acknowledge, and route frames over \SI{866.0}{\mega\hertz} \gls{lora}. \Cref{fig:layered_arch} illustrates this boundary between the trusted user device and the untrusted mesh node.
 
 \begin{figure}[H]
     \centering
@@ -39,11 +39,11 @@ Upon receiving a valid packet, the source node commits it atomically into Little
 
 \subsection{Stage 4: Recipient Pull, Decryption, and Delivery Receipt}
 \label{sec:stage_receive}
-The destination node stores incoming packets in its durable 12-slot inbound mailbox and immediately returns a 44-byte \texttt{CUSTODY\_ACK}. Every 2~seconds, the recipient client polls \texttt{GET /v1/pull}, verifies the 40-byte \texttt{AAD} and \gls{hpke} tag, checks SQLite for replays, stores the plaintext chat message, clears the node slot via \texttt{POST /v1/pull/ack}, and queues an encrypted 26-byte \texttt{DELIVERY\_ACK} back to the sender.
+The destination node saves incoming packets in its durable 12-slot inbound mailbox and immediately replies with a 44-byte custody acknowledgement. While connected to its node, the recipient client polls \texttt{GET /v1/pull} every 2~seconds when idle (dropping briefly to 350~ms bursts during active exchanges), checks the 40-byte \texttt{AAD} and \gls{hpke} tag, rejects duplicates against SQLite, stores the decrypted message, clears the node slot through \texttt{POST /v1/pull/ack}, and submits an encrypted 26-byte delivery receipt back toward the sender.
 
 \section{Hardware Design and Node Architecture}
 \label{sec:hardware_arch}
-Each mesh station uses a single Heltec WiFi LoRa 32 V3 development board~\cite{heltecWifiLora32V3} connected to an external \SI{866}{\mega\hertz} antenna and a 3.7~V LiPo battery or 5~V USB power bank. \Cref{fig:hardware_arch} depicts the internal hardware block diagram, and \Cref{fig:heltec_board} shows the physical board layout.
+Each mesh station uses a single Heltec WiFi LoRa 32 V3 development board~\cite{heltecWifiLora32V3} paired with an external \SI{868}{\mega\hertz} antenna and powered either by a 3.7~V LiPo battery or a 5~V USB supply. \Cref{fig:hardware_arch} shows the internal hardware blocks, and \Cref{fig:heltec_board} shows the physical board layout.
 
 \begin{figure}[H]
     \centering
@@ -61,7 +61,7 @@ Each mesh station uses a single Heltec WiFi LoRa 32 V3 development board~\cite{h
 
 \subsection{ESP32-S3FN8 Microcontroller}
 \label{sec:hw_esp32}
-The core processor is an Espressif ESP32-S3FN8 dual-core Xtensa LX7 microcontroller running up to \SI{240}{\mega\hertz} with 512~KB internal SRAM and 8~MB external QSPI flash~\cite{espressifEsp32S3Datasheet}. It integrates the 2.4~GHz Wi-Fi SoftAP stack for client access, a hardware random number generator via \texttt{esp\_random} used to mint 128-bit Bearer session tokens, and dedicated SPI, UART, and GPIO peripherals.
+The core processor is an Espressif ESP32-S3FN8 dual-core Xtensa LX7 microcontroller running up to \SI{240}{\mega\hertz} with 512~KB internal SRAM and 8~MB external QSPI flash~\cite{espressifEsp32S3Datasheet}. It runs the 2.4~GHz Wi-Fi SoftAP stack for local client connections, provides hardware randomness through \texttt{esp\_fill\_random} to mint 128-bit Bearer tokens, and drives the SPI, UART, and GPIO peripherals.
 
 \subsection{Semtech SX1262 Sub-GHz Transceiver}
 \label{sec:hw_sx1262}
@@ -73,11 +73,11 @@ A built-in 0.96-inch 128\(\times\)64 monochrome SSD1306 \gls{oled} display provi
 
 \subsection{Power Supply and Vext Switching}
 \label{sec:hw_power}
-The board accepts \SI{5}{\volt} power over USB Type-C or a single-cell \SI{3.7}{\volt} LiPo battery through its JST-SH1.25 connector with an onboard charging circuit. An active-LOW MOSFET switch controlled by \texttt{GPIO36}, labeled \texttt{Vext\_Ctrl}, supplies regulated \SI{3.3}{\volt} to the \gls{oled} display during active operation and allows clean power sequencing during boot.
+The board accepts \SI{5}{\volt} over USB Type-C or a single-cell \SI{3.7}{\volt} LiPo battery through its JST-SH1.25 connector with an onboard charging circuit. An active-LOW MOSFET switch on \texttt{GPIO36} (\texttt{Vext\_Ctrl}) gates the regulated \SI{3.3}{\volt} rail for the \gls{oled} display, letting the firmware sequence display power reliably at boot.
 
 \section{Mesh Protocol Version 2}
 \label{sec:protocol_v2}
-Protocol Version~2 defines a deterministic, compact binary wire format shared identically between the C++17 firmware in \texttt{protocol.hpp} and the Go client in \texttt{packet.go}. All multi-byte integer fields are encoded in big-endian network byte order.
+Protocol Version~2 specifies a compact, deterministic binary wire format shared between the C++17 node firmware and the Go client codec. All multi-byte integer fields use big-endian network byte order without padding.
 
 \subsection{Packet Structure and Byte Budget}
 \label{sec:packet_structure}
@@ -226,7 +226,7 @@ To prevent rapid oscillation when two paths have nearly identical quality, switc
     C_{\mathrm{best}} \le C_{\mathrm{current}} \cdot (1 - m_{\mathrm{sw}})
     \label{eq:etx_hysteresis}
 \end{equation}
-\Cref{alg:etx_route} states the exact decision logic implemented and host-tested in \texttt{firmware/src/routing.cpp}.
+\Cref{alg:etx_route} states the exact decision logic implemented and verified in the portable C++17 routing module, ready to be wired into live multi-node firmware.
 
 \begin{algorithm}[htbp]
 \caption{Bounded One-Hop Route Selection}
@@ -304,7 +304,7 @@ To make firmware and client control flow transparent and easy to verify, each co
 
 \subsection{Main Firmware Loop}
 \label{sec:fc_main}
-\Cref{fig:fc_main_loop} outlines the node startup sequence and continuous runtime loop in \texttt{firmware/src/main.cpp}. All HTTP handling, radio reception, transmit scheduling, retry clock updates, button polling, and OLED rendering execute cooperatively without blocking delays that could drop incoming LoRa frames.
+\Cref{fig:fc_main_loop} outlines the node startup sequence and continuous runtime loop. HTTP serving, radio reception, transmit scheduling, retry-clock updates, push-button polling, and OLED refreshes all run cooperatively without blocking delays that could miss incoming LoRa packets.
 
 \begin{figure}[H]
     \centering
@@ -414,7 +414,7 @@ Flash storage corruption during sudden battery removal is prevented using a two-
 \Ensure Durable flash commit or clean RAM rollback on I/O failure
 \State Save \(BackupRAM \gets\) current RAM queue snapshot
 \State Apply mutation to RAM queues
-\State Serialize header (\texttt{"MSH3"}, ver=2, counts) + active slots into byte buffer \(B\) (\(\le 4620\)~B)
+\State Serialize header (\texttt{"MSH3"}, ver=2, counts, rsv) + active slots into byte buffer \(B\) (\(\le 4500\)~B)
 \State Compute IEEE CRC-32 (\texttt{0xEDB88320}) over \(B\) and append 4-byte checksum
 \State Open \texttt{/mesh-state.tmp} for writing; write \(B\); \Call{Flush}{}; \Call{Close}{}
 \If{bytes written \(\neq |B|\) \textbf{or} \Call{LittleFS\_Rename}{\texttt{/mesh-state.tmp}, \texttt{/mesh-state.bin}} failed}
@@ -428,7 +428,7 @@ Flash storage corruption during sudden battery removal is prevented using a two-
 
 \subsection{Client Send, Sync Loop, and Replay Guard}
 \label{sec:fc_client}
-\Cref{fig:fc_client_sync} illustrates both halves of the Go client runtime: synchronous message submission on the left and the background 2-second polling loop, expanding to 9-second failure backoff when disconnected, on the right. Every incoming frame is checked against a composite SQLite primary key \texttt{peer\_hash:message\_id} so duplicate radio transmissions or replayed packets are discarded safely across reboots.
+\Cref{fig:fc_client_sync} illustrates both halves of the client runtime: synchronous message submission on the left and background synchronization on the right. The sync scheduler polls every 2~seconds while idle, steps down to 350~ms bursts for 12~seconds after send, receive, or delivery events to speed up live conversations, and backs off to 9~seconds when no node is reachable. Every incoming packet is checked against the composite SQLite primary key \texttt{peer\_hash:message\_id} so duplicate radio transmissions or replayed frames are discarded across restarts.
 
 \begin{figure}[H]
     \centering
@@ -514,7 +514,7 @@ Every \texttt{DATA} and \texttt{DELIVERY\_ACK} payload is protected using RFC~91
 
 \subsection{Immutable 40-Byte AAD and Relay Compatibility}
 \label{sec:sec_aad}
-Both the 49-byte \texttt{Info} context string with domain separator and the 40-byte \texttt{AAD} bind the outer packet header cryptographically to the ciphertext. Crucially, the 40-byte \texttt{AAD} covers \texttt{Version}, \texttt{Type}, \texttt{SourceNode}, \texttt{DestNode}, \texttt{MessageID}, \texttt{SenderHash}, \texttt{RecipientHash}, and \texttt{PayloadLen}, while deliberately excluding the 4~mutable per-hop bytes \texttt{Flags}, \texttt{TTL}, and \texttt{NextHopNode}. Thus, an intermediate relay can update \texttt{Flags.Relayed}, decrement \texttt{TTL}, and rewrite \texttt{NextHopNode} cleanly, yet any attacker who tries to swap a packet's sender, destination, type, or message ID causes immediate Poly1305 failure.
+Both the 51-byte \texttt{Info} context string (a 33-byte domain separator prefix followed by 18~bytes of version, packet type, sender hash, and recipient hash) and the 40-byte \texttt{AAD} tie the outer header cryptographically to the ciphertext. Specifically, the 40-byte \texttt{AAD} covers \texttt{Version}, \texttt{Type}, \texttt{SourceNode}, \texttt{DestNode}, \texttt{MessageID}, \texttt{SenderHash}, \texttt{RecipientHash}, and \texttt{PayloadLen}, while intentionally leaving out the four per-hop mutable bytes (\texttt{Flags}, \texttt{TTL}, and \texttt{NextHopNode}). This split allows an intermediate relay to set \texttt{Flags.Relayed}, decrement \texttt{TTL}, and rewrite \texttt{NextHopNode} without breaking encryption, while any attempt to alter the sender, destination, packet type, or message ID fails Poly1305 verification immediately.
 
 \subsection{Threat Model and Replay Protection}
 \label{sec:sec_threats}
@@ -542,22 +542,22 @@ Both the 49-byte \texttt{Info} context string with domain separator and the 40-b
         \hline
         Pairing MITM & Attacker intercepts local Wi-Fi Nearby pairing TCP stream. & Out-of-band QR scan or verbal 6-digit symmetric \gls{sas} check. \\
         \hline
-        Unauthorized Local Wi-Fi & Rogue app sends requests to \texttt{192.168.4.1}. & WPA2 AP plus 128-bit \texttt{esp\_random} Bearer token checked in constant time. \\
+        Unauthorized Local Wi-Fi & Rogue app sends requests to \texttt{192.168.4.1}. & WPA2 AP plus 128-bit \texttt{esp\_fill\_random} Bearer token checked in constant time. \\
         \hline
     \end{tabularx}
 \end{table}
 
 \section{Justification for Bounded One-Hop ETX and Five-Hour Retry}
 \label{sec:design_justification}
-Two deliberate design boundaries separate this project from overly ambitious prototypes that fail in field demonstrations:
+Two deliberate design limits keep the system predictable under tight LoRa airtime and memory budgets:
 \begin{enumerate}
-    \item Bounded one-hop ETX routing: Allowing unlimited hops on a 4-node \gls{lora} testbed invites routing loops, broadcast storms, and stale tables. Capping paths at direct or one intermediate relay limits maximum hop latency to two air frames while still overcoming any single obstructed obstacle such as a campus building. Pairing this bound with \gls{etx} and 10\% hysteresis guarantees loop-free, stable relay selection.
-    \item Five cumulative powered hours: During intermittent outages, a recipient node may be switched off for 1--3~hours. A short 60-second timeout would abandon important messages prematurely, whereas infinite retries would fill all 8 flash slots permanently. Five cumulative powered hours provides genuine delay tolerance while automatically reclaiming abandoned slots, and pausing the counter during power-off preserves fairness across battery swaps.
+    \item Bounded one-hop ETX routing: Unrestricted multi-hop forwarding across a small four-node \gls{lora} network invites routing loops, broadcast congestion, and stale tables. Limiting each route to either a direct link or a single intermediate relay caps air latency at two hops while still bridging around an obstacle such as a campus building. Combining that bound with \gls{etx} scoring and a 10\% switching margin prevents route oscillation across marginal links.
+    \item Five cumulative powered hours: During field outages, a peer node may remain powered off or out of range for several hours. A short timeout would drop messages too early, whereas unlimited retries would fill all 8 flash slots indefinitely. Tracking 5~hours of active powered retry time provides practical delay tolerance while still reclaiming abandoned slots, and pausing the timer during power-off treats battery swaps fairly.
 \end{enumerate}
 
 \section{Frequency Selection, Modulation, and Time-on-Air Analysis}
 \label{sec:toa_analysis}
-We operate at \SI{866.0}{\mega\hertz} inside Nepal's unlicensed \SI{865}{\mega\hertz}--\SI{868}{\mega\hertz} ISM band~\cite{ntaRadioFrequencyPolicy2080}, with \SI{125.0}{\kilo\hertz} bandwidth, Coding Rate 4/5, an 8-symbol preamble, hardware CRC enabled, and \gls{sf}8. \Cref{tab:app_rf} lists the locked physical-layer radio configuration defined in \texttt{firmware/include/mesh/config.hpp}.
+The radio operates at \SI{866.0}{\mega\hertz} inside Nepal's unlicensed \SI{865}{\mega\hertz}--\SI{868}{\mega\hertz} ISM band~\cite{ntaRadioFrequencyPolicy2080}, using a \SI{125.0}{\kilo\hertz} bandwidth, coding rate 4/5, an 8-symbol preamble, hardware CRC, and \gls{sf}8. \Cref{tab:app_rf} summarizes the locked physical-layer parameters configured in the node firmware.
 
 \begin{table}[H]
     \centering
@@ -575,9 +575,9 @@ We operate at \SI{866.0}{\mega\hertz} inside Nepal's unlicensed \SI{865}{\mega\h
         \hline
         Spreading Factor & \gls{sf}8 & Balances \SI{-126}{dBm} sensitivity with \SI{574}{\milli\second} max ToA. \\
         \hline
-        Coding Rate & 4/5, \texttt{CR=5} & Forward error correction with minimal airtime overhead. \\
+        Coding Rate & 4/5 (RadioLib \texttt{5}) & Forward error correction with minimal airtime overhead. \\
         \hline
-        Transmit Power & \SI{+15}{dBm} & Reliable campus coverage within unlicensed power limits. \\
+        Transmit Power & \SI{+15}{dBm} & Practical campus coverage within unlicensed power limits. \\
         \hline
         Preamble / CRC & 8 symbols / Hardware ON & Fast synchronization with hardware bit-error filtering. \\
         \hline
@@ -601,7 +601,7 @@ Using Semtech Application Note AN1200.22~\cite{semtechLoraDesignGuide}, packet T
     T_{\mathrm{air}} = T_{\mathrm{preamble}} + N_{\mathrm{payload}} \cdot T_{\mathrm{sym}}
     \label{eq:lora_toa}
 \end{equation}
-where \(DE = 1\) enables low data-rate optimization for \gls{sf}11--\gls{sf}12 at \SI{125}{\kilo\hertz} and \(CR = 1\) represents coding rate \(4/5\). \Cref{fig:lora_toa} and \Cref{tab:sf_tradeoff} show why \gls{sf}8 is the optimal operating point: a 20-byte text message occupying 124~B on air takes only \SI{369}{\milli\second}, and a maximum 100-byte message occupying 204~B on air takes \SI{574}{\milli\second}---more than 12 times faster than the \SI{7.38}{\second} airtime of \gls{sf}12 while keeping \SI{-126}{dBm} receiver sensitivity.
+where \(DE = 1\) enables low data-rate optimization for \gls{sf}11--\gls{sf}12 at \SI{125}{\kilo\hertz} and \(CR = 1\) is the Semtech coding-rate index for rate \(4/5\) (passed as denominator \texttt{5} to RadioLib). \Cref{fig:lora_toa} and \Cref{tab:sf_tradeoff} show why \gls{sf}8 was selected: a 20-byte text message occupying 124~B on air takes \SI{369}{\milli\second}, and a full 100-byte message occupying 204~B on air takes \SI{574}{\milli\second}, which is more than 12 times faster than the \SI{7.38}{\second} airtime of \gls{sf}12 while keeping \SI{-126}{dBm} receiver sensitivity.
 
 \begin{figure}[H]
     \centering
@@ -620,7 +620,7 @@ where \(DE = 1\) enables low data-rate optimization for \gls{sf}11--\gls{sf}12 a
         \hline
         \textbf{SF} & \textbf{Sensitivity} & \textbf{20~B Text} & \textbf{100~B Text} & \textbf{Assessment} \\
         \hline
-        SF7 & \SI{-123}{dBm} & 210~ms & 323~ms & Fastest, slightly lower urban margin. \\
+        SF7 & \SI{-123}{dBm} & 205~ms & 323~ms & Fastest, slightly lower urban margin. \\
         \hline
         SF8 & \SI{-126}{dBm} & 369~ms & 574~ms & Selected balance: under 0.6~s air time, strong NLOS margin. \\
         \hline

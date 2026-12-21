@@ -17,14 +17,20 @@
     morestring=[b]`
 }
 
-% Plain black-and-white code listing style (overrides class default without modifying .cls)
+% Enforce Times New Roman across all text, inline identifiers (\texttt), and listings
+\renewcommand{\ttdefault}{\rmdefault}
+\renewcommand{\sfdefault}{\rmdefault}
+
+% Plain black-and-white code listing style in Times New Roman (overrides class default without modifying .cls)
 \lstset{
     language=C++,
     breaklines=true,
     breakautoindent=true,
     postbreak=\mbox{\textcolor{black}{$\hookrightarrow$}\space},
     breakatwhitespace=true,
-    basicstyle=\ttfamily\scriptsize\color{black},
+    basicstyle=\rmfamily\footnotesize\color{black},
+    columns=flexible,
+    keepspaces=true,
     keywordstyle=\color{black}\bfseries,
     commentstyle=\color{black}\itshape,
     stringstyle=\color{black},
@@ -46,9 +52,9 @@
 
 % Update PDF metadata
 \hypersetup{
-    pdftitle={Secure Offline-First LoRa Mesh Communication System - Mid-Term Report},
+    pdftitle={Secure Offline-First LoRa Mesh Communication System - Major Project Progress Report},
     pdfauthor={Hemanta Bhusal, Sachin Gautam, Shrijan Bhandari},
-    pdfsubject={BCT Mid-Term Project Report, Thapathali Campus, IOE}
+    pdfsubject={BCT Major Project Progress Report, Thapathali Campus, IOE}
 }
 
 \begin{document}
@@ -90,9 +96,5 @@
 \renewcommand{\bibname}{REFERENCES}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
-
-\clearpage
-\appendix
-\input{src/chapters/10_appendices}
 
 \end{document}

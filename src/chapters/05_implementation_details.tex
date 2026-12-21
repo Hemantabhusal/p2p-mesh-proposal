@@ -3,11 +3,11 @@
 
 \section{Hardware Implementation}
 \label{sec:impl_hardware}
-The hardware layer was brought up first on two Heltec WiFi LoRa 32 V3 boards before expanding the codebase for a four-node testbed. Each board runs completely standalone once powered via USB-C or a 3.7~V LiPo cell.
+Hardware bring-up began on two Heltec WiFi LoRa 32 V3 boards to verify the radio link and local web interface, and was later expanded to three portable nodes for outdoor testing ahead of the four-node mesh testbed. Once flashed, each node runs standalone from USB-C power or a 3.7~V LiPo battery without needing an attached computer.
 
 \subsection{Prototype Node Assembly}
 \label{sec:impl_hw_proto}
-Each node combines the Heltec WiFi LoRa 32 V3 PCB with an external \SI{868}{\mega\hertz} antenna attached through the onboard IPEX-to-SMA pigtail. \Cref{fig:hw_prototype} shows our assembled laboratory test hardware running side by side during link and local API bring-up.
+Each node pairs a Heltec WiFi LoRa 32 V3 board with an external \SI{868}{\mega\hertz} antenna connected through an IPEX-to-SMA pigtail. \Cref{fig:hw_prototype} shows two assembled nodes operating side by side during initial radio and access-point verification.
 
 \begin{figure}[htbp]
     \centering
@@ -18,7 +18,7 @@ Each node combines the Heltec WiFi LoRa 32 V3 PCB with an external \SI{868}{\meg
 
 \subsection{Heltec V3 Board Pinout}
 \label{sec:impl_hw_pinout}
-To avoid bus contention between the SX1262 transceiver, the SSD1306 display, the \texttt{PRG} push button, and UART0 debug output, all firmware pin assignments follow the manufacturer's verified V3 schematic shown in \Cref{fig:heltec_pinout}.
+The ESP32-S3 microcontroller on the Heltec board shares its GPIO bank across the SX1262 radio, the SSD1306 display, the user push button, and the USB serial bridge. To prevent pin conflicts during boot and runtime, all firmware assignments follow the board schematic shown in \Cref{fig:heltec_pinout}.
 
 \begin{figure}[htbp]
     \centering
@@ -29,7 +29,7 @@ To avoid bus contention between the SX1262 transceiver, the SSD1306 display, the
 
 \subsection{SPI and Software I2C Pin Interfacing}
 \label{sec:impl_hw_wiring}
-\Cref{fig:spi_oled_wiring} and \Cref{tab:app_pins} map the exact ESP32-S3 GPIOs driven by firmware. The SX1262 radio uses SPI lines \texttt{GPIO8}--\texttt{GPIO11} along with \texttt{GPIO12} for reset, \texttt{GPIO13} for busy wait, and \texttt{GPIO14} for the \texttt{DIO1} receive interrupt, mapped as \texttt{DIO0} in the PlatformIO Heltec board definition. The OLED display runs over U8g2 software \gls{i2c} on \texttt{GPIO17} as SDA and \texttt{GPIO18} as SCL, with hardware reset on \texttt{GPIO21}.
+\Cref{fig:spi_oled_wiring} and \Cref{tab:app_pins} list the GPIO lines driven by the firmware. The SX1262 transceiver connects over hardware SPI on \texttt{GPIO8}--\texttt{GPIO11}, with \texttt{GPIO12} for hardware reset, \texttt{GPIO13} for the busy handshake, and \texttt{GPIO14} for the \texttt{DIO1} receive-done interrupt (mapped under the \texttt{DIO0} macro in the PlatformIO board definition). The onboard OLED screen uses U8g2 software \gls{i2c} on \texttt{GPIO17} (SDA) and \texttt{GPIO18} (SCL), with its reset line on \texttt{GPIO21}.
 
 \begin{figure}[H]
     \centering
@@ -79,33 +79,33 @@ To avoid bus contention between the SX1262 transceiver, the SSD1306 display, the
 
 \subsection{Onboard SSD1306 OLED Status Pages}
 \label{sec:impl_hw_oled}
-During field operation, users need to see node status without attaching a laptop. The firmware enables display power by pulling \texttt{GPIO36}, \texttt{Vext\_Ctrl}, LOW and renders the three rotating monochrome status pages shown in \Cref{fig:oled_pages}: Page~0 shows the SoftAP name \texttt{MESHNODE-<id>}, IP \texttt{192.168.4.1}, active clients, and antenna icon; Page~1 shows the \SI{866.0}{\mega\hertz} / \gls{sf}8 / \SI{125}{\kilo\hertz} / \SI{+15}{dBm} radio profile; Page~2 shows client count, outbound queue occupancy \texttt{X/8}, inbound mailbox occupancy \texttt{X/12}, and last received RSSI/SNR. Pages cycle every 6~seconds or immediately on a \texttt{PRG} button press on \texttt{GPIO0} with \SI{250}{\milli\second} debounce. A dirty-signature check skips redundant \gls{i2c} transfers whenever screen text has not changed.
+During outdoor trials, operators need to check whether a node is powered, hosting its access point, and holding queued packets without plugging in a laptop. At startup, the firmware pulls \texttt{GPIO36} (\texttt{Vext\_Ctrl}) LOW to energize the display rail and cycles through the three monochrome status screens shown in \Cref{fig:oled_pages}. Page~0 shows the access-point banner (\texttt{MESHNODE-<id>} for the \texttt{MeshNode-<id>} hotspot), IP address \texttt{192.168.4.1}, active client count, and an antenna indicator. Page~1 summarizes the active radio profile (\SI{866.0}{\mega\hertz}, \SI{125}{\kilo\hertz} bandwidth, \gls{sf}8, coding rate 4/5, \SI{+15}{dBm}, private sync word, and 8-symbol preamble). Page~2 reports registered clients, outbound queue usage (\texttt{X/8}), inbound mailbox usage (\texttt{X/12}), and the last received signal strength (\gls{rssi} in dBm). Pages rotate every 6~seconds or immediately when the user presses the \texttt{PRG} button on \texttt{GPIO0} (\SI{250}{\milli\second} debounce). Before redrawing, the firmware compares the current display state against the previous frame so unchanged screens do not trigger unnecessary \gls{i2c} writes.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.48\textwidth]{assets/images/oled_page0_ap.jpg}\hfill
-    \includegraphics[width=0.48\textwidth]{assets/images/oled_page1_radio.jpg}
+    \includegraphics[height=4.3cm]{assets/images/oled_page0_ap.jpg}\hspace{1.2em}
+    \includegraphics[height=4.3cm]{assets/images/oled_page1_radio.jpg}
     \par\vspace{0.6em}
-    \includegraphics[width=0.52\textwidth]{assets/images/oled_page2_status.jpg}
+    \includegraphics[height=4.3cm]{assets/images/oled_page2_status.jpg}
     \caption{Onboard OLED status screens.}
     \label{fig:oled_pages}
 \end{figure}
 
 \subsection{Serial Diagnostics and Power Control}
 \label{sec:impl_hw_uart}
-The onboard CP2102 bridge exposes \texttt{UART0} on \texttt{GPIO43} and \texttt{GPIO44} at \SI{115200}{bps} for flashing and debugging. To uphold the zero-plaintext trust model, firmware serial logs print only operational metadata such as packet type, node IDs, message ID prefix, RSSI, SNR, queue counts, and error codes, and never dump message ciphertexts, plaintexts, or Bearer tokens.
+The onboard CP2102 bridge exposes \texttt{UART0} on \texttt{GPIO43} and \texttt{GPIO44} at \SI{115200}{bps} for firmware flashing and bench diagnostics. To preserve the zero-plaintext trust boundary, serial output is restricted to operational metadata (packet type, node IDs, message ID prefix, \gls{rssi}, \gls{snr}, queue counts, and error codes) and never prints ciphertexts, plaintexts, or Bearer tokens.
 
 \section{Firmware Implementation}
 \label{sec:impl_firmware}
-Node firmware version \texttt{0.6.0-dev}, implementing local API \texttt{v2}, is written in portable C++17 under PlatformIO. Platform-independent modules \texttt{protocol.cpp}, \texttt{routing.cpp}, \texttt{local\_api\_state.cpp}, and \texttt{sha256.cpp} compile natively with host \texttt{g++} for rapid unit testing, while hardware drivers \texttt{main.cpp}, \texttt{radio.cpp}, \texttt{local\_api.cpp}, and \texttt{littlefs\_state\_persistence.cpp} target ESP32-S3.
+Node firmware version \texttt{0.6.0-dev}, which implements local API \texttt{v2}, is written in C++17 under PlatformIO. Platform-independent logic is isolated into four pure C++ modules (\texttt{protocol.cpp}, \texttt{routing.cpp}, \texttt{local\_api\_state.cpp}, and \texttt{sha256.cpp}) that compile directly with host \texttt{g++} for fast unit testing, while the ESP32-S3 drivers (\texttt{main.cpp}, \texttt{radio.cpp}, \texttt{local\_api.cpp}, and \texttt{littlefs\_state\_persistence.cpp}) handle radio interrupts, Wi-Fi serving, display refresh, and flash I/O.
 
-\subsection{Codebase Organization and Build Configuration}
+\subsection{Firmware Organization and Build Configuration}
 \label{sec:impl_fw_config}
-Build-time constants in \texttt{firmware/include/mesh/config.hpp} enforce safety via \texttt{static\_assert} checks: \texttt{MESH\_NODE\_ID} must fall in \texttt{1..65534}, compiled per board via PlatformIO environments \texttt{-e node\_a} and \texttt{-e node\_b}, and the SoftAP WPA2 passphrase \texttt{MESH\_AP\_PASSWORD}, defaulting to \texttt{mesh-phase1}, must contain at least 8 characters. The radio profile is locked to \SI{866.0}{\mega\hertz}, \SI{125.0}{\kilo\hertz} bandwidth, \gls{sf}8, coding rate 4/5, \SI{+15}{dBm}, 8-symbol preamble, and \SI{1.6}{\volt} TCXO.
+Build-time constants in \texttt{firmware/include/mesh/config.hpp} catch misconfiguration during compilation using \texttt{static\_assert} checks. Each board is built with a distinct numeric node ID in \texttt{1..65534} through dedicated PlatformIO environments (\texttt{node\_a} through \texttt{node\_z}, assigning IDs 1 to 4), and the SoftAP WPA2 passphrase (\texttt{MESH\_AP\_PASSWORD}) must contain at least 8 characters. The radio parameters are fixed at \SI{866.0}{\mega\hertz}, \SI{125.0}{\kilo\hertz} bandwidth, \gls{sf}8, coding rate 4/5, \SI{+15}{dBm} transmit power, an 8-symbol preamble, private sync word, and a \SI{1.6}{\volt} TCXO supply.
 
 \subsection{Protocol Version 2 Binary Codec}
 \label{sec:impl_fw_protocol}
-\texttt{protocol.hpp} and \texttt{protocol.cpp} implement zero-allocation encoding and decoding of the 44-byte outer header and automatic generation of 44-byte \texttt{CUSTODY\_ACK} replies. \Cref{lst:protocol_hpp} shows the exact C++17 packet header definition shared across firmware and host tests.
+The protocol codec in \texttt{protocol.hpp} and \texttt{protocol.cpp} performs zero-allocation big-endian encoding and decoding of the 44-byte outer header and generates 44-byte custody acknowledgements automatically upon durable receipt. \Cref{lst:protocol_hpp} shows the C++17 packet type enumeration and header structure shared between the ESP32-S3 firmware and host test suite.
 
 \begin{lstlisting}[language=C++, caption={Protocol Version 2 packet types and header structure.}, label={lst:protocol_hpp}]
 inline constexpr std::uint8_t kVersion2 = 2;
@@ -136,7 +136,7 @@ struct Header {
 
 \subsection{Local HTTP API v2 and Bearer Session Authentication}
 \label{sec:impl_fw_http}
-\texttt{local\_api.cpp} and \texttt{local\_api\_state.cpp} expose 13 lightweight JSON/HTTP REST endpoints on \texttt{http://192.168.4.1:80} over the node's local WPA2 SoftAP, documented in full in \Cref{tab:app_http_api}. Up to three clients, controlled by \texttt{kMaximumRegisteredClients = 3}, may register simultaneously via \texttt{POST /v1/register}, receiving a fresh 128-bit hexadecimal Bearer token generated from the ESP32-S3 hardware random generator \texttt{esp\_random}. Every protected endpoint validates the \texttt{Authorization: Bearer} header using constant-time byte comparison. Inbound reads through \texttt{GET /v1/pull} return at most 4 packets per batch and are strictly non-destructive; packets stay persisted in LittleFS until the client sends \texttt{POST /v1/pull/ack}.
+Over its WPA2 SoftAP (\texttt{MeshNode-<id>}), the node serves 13 lightweight HTTP endpoints on \texttt{http://192.168.4.1:80}, summarized in \Cref{tab:app_http_api}. Up to three client sessions (\texttt{kMaximumRegisteredClients = 3}) can register at once through \texttt{POST /v1/register}, which generates a 128-bit Bearer token using the ESP32-S3 hardware RNG (\texttt{esp\_fill\_random}) and returns it as 32 hexadecimal characters; re-registering an existing user hash rotates its session token. Every authenticated endpoint verifies the \texttt{Authorization: Bearer} header with a constant-time byte comparison. Inbound reads on \texttt{GET /v1/pull} return at most four packets per batch without deleting them, keeping each packet in LittleFS until the client confirms storage via \texttt{POST /v1/pull/ack}. The public \texttt{GET /v1/status} endpoint also exposes live radio telemetry counters (last received \gls{rssi} and \gls{snr}, last transmit airtime, total transmitted and received packet counts, \gls{crc} errors, and \gls{cad} busy events) so the client can display link quality and log field metrics.
 
 \begin{table}[H]
     \centering
@@ -148,38 +148,38 @@ struct Header {
         \hline
         \textbf{Method} & \textbf{Endpoint Path} & \textbf{Auth} & \textbf{Purpose and Response Semantics} \\
         \hline
-        \texttt{GET} & \texttt{/v1/status} & Public & Returns node ID, firmware \texttt{0.6.0-dev}, API \texttt{v2}, RF profile, queue/client counts. \\
+        \texttt{GET} & \texttt{/v1/status} & Public & Returns node ID, firmware \texttt{0.6.0-dev}, API \texttt{v2}, queue/client counts, and live radio telemetry counters. \\
         \hline
-        \texttt{POST} & \texttt{/v1/register} & Public & Registers up to 3 client sessions and issues a 128-bit \texttt{esp\_random} Bearer token. \\
+        \texttt{POST} & \texttt{/v1/register} & Public & Registers up to 3 client sessions and returns a 128-bit \texttt{esp\_fill\_random} Bearer token. \\
         \hline
-        \texttt{POST} & \texttt{/v1/send} & Bearer & Persists ciphertext packet atomically in LittleFS; returns HTTP~202 \texttt{accepted\_durable}. \\
+        \texttt{POST} & \texttt{/v1/send} & Bearer & Saves an opaque ciphertext packet atomically in LittleFS; returns HTTP~202 \texttt{accepted\_durable}. \\
         \hline
-        \texttt{GET} & \texttt{/v1/pull} & Bearer & Non-destructive read of up to 4 durable inbound packets for caller's \texttt{UserHash}. \\
+        \texttt{GET} & \texttt{/v1/pull} & Bearer & Non-destructive read of up to 4 durable inbound packets addressed to the caller's user hash. \\
         \hline
-        \texttt{POST} & \texttt{/v1/pull/ack} & Bearer & Permanently deletes acknowledged inbound packet IDs from LittleFS mailbox. \\
+        \texttt{POST} & \texttt{/v1/pull/ack} & Bearer & Removes acknowledged inbound packet records from the LittleFS mailbox. \\
         \hline
-        \texttt{GET} & \texttt{/v1/outbox} & Bearer & Reports live retry count, custody state, and expiry status for sender's queued messages. \\
+        \texttt{GET} & \texttt{/v1/outbox} & Bearer & Reports transport states (\texttt{queued}, \texttt{transmitting}, \texttt{waiting\_ack}, \texttt{expired}) for sender's \texttt{DATA} slots. \\
         \hline
-        \texttt{POST} & \texttt{/v1/outbox/ack} & Bearer & Clears acknowledged terminal outbox status entries after client records them. \\
+        \texttt{POST} & \texttt{/v1/outbox/ack} & Bearer & Deletes terminal \texttt{expired} outbox entries once the client records them locally. \\
         \hline
-        \texttt{POST} & \texttt{/v1/delivery/confirm} & Bearer & Signals node that sender client verified an encrypted \texttt{DELIVERY\_ACK} for a message. \\
+        \texttt{POST} & \texttt{/v1/delivery/confirm} & Bearer & Removes a \texttt{waiting\_ack} outbound record after the sender client verifies an encrypted \texttt{DELIVERY\_ACK}. \\
         \hline
-        \texttt{POST} & \texttt{/v1/discovery/announce} & Bearer & Schedules RAM-only \texttt{CONTACT\_ANNOUNCE} LoRa broadcast for 3 repeats at TTL~1. \\
+        \texttt{POST} & \texttt{/v1/discovery/enable} & Bearer & Opens a 2-minute RAM-only LoRa discovery window for peer locator checks. \\
         \hline
-        \texttt{GET} & \texttt{/v1/discovery/peers} & Bearer & Lists SHA-256-verified nearby peers cached in RAM from LoRa discovery beacons. \\
+        \texttt{POST} & \texttt{/v1/discovery/disable} & Bearer & Closes the discovery window and clears ephemeral RAM discovery caches. \\
         \hline
-        \texttt{POST} & \texttt{/v1/discovery/accept} & Bearer & Schedules RAM-only unicast \texttt{CONTACT\_ACCEPT} reply for 2 repeats at TTL~1. \\
+        \texttt{GET} & \texttt{/v1/discovery} & Bearer & Returns pairing-window status and up to 4 SHA-256-verified peers cached in RAM. \\
         \hline
-        \texttt{GET} & \texttt{/v1/discovery/accepts} & Bearer & Polls incoming \texttt{CONTACT\_ACCEPT} replies learned over LoRa. \\
+        \texttt{POST} & \texttt{/v1/discovery/announce} & Bearer & Queues a RAM-only \texttt{CONTACT\_ANNOUNCE} broadcast (3 repeats at TTL~1). \\
         \hline
-        \texttt{POST} & \texttt{/v1/discovery/clear} & Bearer & Clears ephemeral RAM discovery caches manually on user request. \\
+        \texttt{POST} & \texttt{/v1/discovery/respond} & Bearer & Queues a RAM-only unicast \texttt{CONTACT\_ACCEPT} reply (2 repeats at TTL~1). \\
         \hline
     \end{tabularx}
 \end{table}
 
 \subsection{Atomic LittleFS Version 2 Snapshot Engine}
 \label{sec:impl_fw_littlefs}
-To protect queued messages against power cuts, \texttt{local\_api\_state.cpp} serializes up to 8 outbound and 12 inbound slots into a compact Version~2 binary snapshot of at most 4,620~bytes that stays backward-compatible with Version~1. Each snapshot is framed by magic \texttt{"MSH3"} and an IEEE CRC-32 checksum with polynomial \texttt{0xEDB88320}, as mapped in \Cref{fig:littlefs_map}.
+To ensure queued messages survive sudden battery disconnects or brownouts, the firmware state manager packs up to 8 outbound queue slots (8~bytes of retry metadata plus up to 220~bytes of packet data each) and 12 inbound mailbox slots (2-byte length plus up to 220~bytes of packet data each) into a compact Version~2 binary snapshot of at most 4,500~bytes, while retaining backward compatibility with Version~1 snapshots. As shown in \Cref{fig:littlefs_map}, every snapshot begins with an 8-byte header containing magic bytes \texttt{"MSH3"}, version, queue counts, and a reserved byte, and ends with a 4-byte IEEE CRC-32 checksum (polynomial \texttt{0xEDB88320}).
 
 \begin{figure}[H]
     \centering
@@ -188,7 +188,7 @@ To protect queued messages against power cuts, \texttt{local\_api\_state.cpp} se
     \label{fig:littlefs_map}
 \end{figure}
 
-As shown in \Cref{lst:littlefs_cpp}, \texttt{littlefs\_state\_persistence.cpp} writes every snapshot to \texttt{/mesh-state.tmp}, flushes and closes it, and commits via atomic \texttt{LittleFS.rename()}. An \gls{nvs} \texttt{Preferences} boolean stored under \texttt{mesh-storage/initialized} guarantees that LittleFS is formatted only once on a brand-new board and never wipes queued packets on transient mount failures.
+As shown in \Cref{lst:littlefs_cpp}, the flash persistence layer writes each new snapshot to \texttt{/mesh-state.tmp}, flushes and closes the temporary file, and atomically replaces \texttt{/mesh-state.bin} via \texttt{LittleFS.rename()}. An \gls{nvs} boolean flag stored under \texttt{mesh-storage/initialized} ensures that LittleFS is formatted only once on a fresh board. On later boots, a mount error fails closed instead of reformatting the partition and erasing pending messages.
 
 \begin{lstlisting}[language=C++, caption={Power-safe flash storage initialization and atomic write.}, label={lst:littlefs_cpp}]
 bool LittleFsStatePersistence::begin() {
@@ -222,11 +222,11 @@ bool LittleFsStatePersistence::save(
 
 \subsection{Cumulative Powered-Time Retry and Priority Scheduler}
 \label{sec:impl_fw_retry}
-In \texttt{local\_api\_state.cpp}, each durable outbound \texttt{DATA} slot tracks \texttt{attempts}, \texttt{active\_retry\_ms}, and \texttt{next\_retry\_at\_ms}. Powered elapsed intervals are accumulated with wraparound-safe 32-bit subtraction \texttt{now\_ms - last\_tick\_ms} and flushed to flash alongside queue transitions. Fast retries double from \SI{1}{\second} to \SI{30}{\second} across attempts 1--7, switching at \texttt{kFastRetryAttempts = 8} to \SI{5}{\minute} intervals plus 0--1000~ms random jitter up to \SI{18000000}{\milli\second}, or 5~hours. Durable \texttt{DELIVERY\_ACK} slots never expire on the 5-hour clock and clear only when hop \texttt{CUSTODY\_ACK} arrives. Ephemeral discovery beacons, 3 repeats for \texttt{CONTACT\_ANNOUNCE} and 2 repeats for \texttt{CONTACT\_ACCEPT}, live solely in RAM and always yield to due durable packets.
+Each outbound slot tracks its transmission attempt count, cumulative active retry time (\texttt{active\_retry\_ms}), and next scheduled transmit time. Because the ESP32-S3 lacks a battery-backed real-time clock, the scheduler accumulates powered runtime using wraparound-safe 32-bit \texttt{millis()} subtraction and saves the updated counter to LittleFS alongside queue transitions. Fast retries double from \SI{1}{\second} up to \SI{30}{\second} across the first seven attempts, then switch at \texttt{kFastRetryAttempts = 8} to a \SI{5}{\minute} slow-retry cadence with 0--1000~ms of random jitter until the cumulative active clock reaches \SI{18000000}{\milli\second} (5~hours). Once a \texttt{DATA} packet expires, its record stays in the outbox until the client acknowledges it via \texttt{/v1/outbox/ack}. In contrast, durable \texttt{DELIVERY\_ACK} packets do not expire on the 5-hour timer and are cleared as soon as a hop custody acknowledgement arrives. Ephemeral discovery beacons stay strictly in RAM and transmit only when no durable outbound packet is due.
 
 \subsection{Portable ETX Routing Engine and SHA-256 Utility}
 \label{sec:impl_fw_routing}
-Two additional portable C++17 modules are implemented and host-tested: \texttt{sha256.cpp} verifies that the first 8 bytes of the sender public key SHA-256 hash match \texttt{UserHash} on incoming LoRa discovery packets without heavyweight crypto dependencies, and \texttt{routing.cpp} in \Cref{lst:routing_cpp} implements bounded one-hop \gls{etx} route evaluation with freshness filtering, tie breaking within a \texttt{0.0001} tolerance, and 10\% switching hysteresis ready for multi-node relay radio integration.
+Two additional host-tested C++17 modules support discovery verification and multi-node routing. A compact SHA-256 module checks that the first 8~bytes of a peer's public-key digest match the header's sender hash on incoming LoRa discovery frames without pulling in heavy cryptographic libraries. Meanwhile, the route selector in \Cref{lst:routing_cpp} evaluates direct and single-relay paths using link \gls{etx}, enforces observation freshness, breaks near-equal scores within a \texttt{0.0001} tolerance, and applies a 10\% switching hysteresis margin so the radio firmware can adopt it directly once relay forwarding is enabled.
 
 \begin{lstlisting}[language=C++, caption={Link quality validation and one-hop route scoring.}, label={lst:routing_cpp}]
 bool link_etx(const LinkObservation& obs, std::uint32_t now_ms,
@@ -265,11 +265,11 @@ ScoredCandidate score(const RouteCandidate& c, std::uint32_t now_ms,
 
 \section{Client Application Implementation}
 \label{sec:impl_client}
-The user-facing client is written in Go~1.26 with Fyne~v2.8~\cite{fyneToolkit}, sharing one pure-Go business logic core across Linux, macOS, Windows, Android, and iOS.
+The user client is built in Go~1.26 with Fyne~v2.8~\cite{fyneToolkit}, allowing one pure-Go codebase to target Linux, Windows, macOS, Android, and iOS from a single protocol and security core.
 
 \subsection{Go Package Architecture}
 \label{sec:impl_client_arch}
-\Cref{fig:go_package_arch} illustrates the modular Go package tree. Separating \texttt{internal/protocol}, \texttt{internal/message}, \texttt{internal/security}, \texttt{internal/storage}, \texttt{internal/discovery}, \texttt{internal/client}, and \texttt{internal/ui} allows full automated testing without a live display or radio board.
+\Cref{fig:go_package_arch} shows how the client splits responsibilities across its Go packages. The GUI entry point (\texttt{cmd/mesh-gui} and \texttt{internal/gui}) sits above the messaging coordinator (\texttt{internal/chat}), pairing subsystem (\texttt{internal/discovery}), node HTTP client (\texttt{internal/nodeapi}), and CSV metrics logger (\texttt{internal/metrics}). Cryptographic keys and \gls{hpke} framing live in \texttt{internal/security} and \texttt{internal/profile}, wire codecs in \texttt{internal/message} and \texttt{internal/protocol}, and local persistence in \texttt{internal/history} and \texttt{internal/contact}. Keeping UI rendering separate from protocol and storage logic allows all core behavior to be unit-tested on a host machine without a live display or radio board.
 
 \begin{figure}[H]
     \centering
@@ -280,7 +280,7 @@ The user-facing client is written in Go~1.26 with Fyne~v2.8~\cite{fyneToolkit}, 
 
 \subsection{Cryptographic Identity and HPKE Sealing}
 \label{sec:impl_client_crypto}
-\texttt{internal/security/identity.go} creates and persists the user's 32-byte X25519 private key in \texttt{identity.key} with file mode \texttt{0600}. As shown in \Cref{lst:hpke_go}, \texttt{internal/security/message\_cipher.go} seals and opens packets with Cloudflare CIRCL~\cite{cloudflareCircl} using \texttt{KEM\_X25519\_HKDF\_SHA256}, \texttt{KDF\_HKDF\_SHA256}, and \texttt{AEAD\_ChaCha20Poly1305}, binding the domain prefix \texttt{"np.edu.ioe.mesh/client-packet/v2\textbackslash x00"} and the 40-byte immutable outer header \texttt{AAD}.
+On first launch, the identity manager generates a 32-byte X25519 private key and saves it to \texttt{identity.key} with \texttt{0600} permissions inside the user's profile directory. Message sealing and opening (\Cref{lst:hpke_go}) rely on Cloudflare CIRCL~\cite{cloudflareCircl} in authenticated \gls{hpke} mode using \texttt{KEM\_X25519\_HKDF\_SHA256}, \texttt{KDF\_HKDF\_SHA256}, and \texttt{AEAD\_ChaCha20Poly1305}. Each packet binds the application prefix \texttt{"np.edu.ioe.mesh/client-packet/v2\textbackslash x00"}, the 18-byte packet context, and the 40-byte immutable outer header \texttt{AAD} so any tampered routing metadata or spoofed sender identity fails authentication before decryption.
 
 \begin{lstlisting}[language=Go, caption={End-to-end authenticated packet encryption implementation.}, label={lst:hpke_go}]
 var hpkeSuite = hpke.NewSuite(
@@ -305,13 +305,13 @@ func Seal(sender *Identity, recipientPub,
 }
 \end{lstlisting}
 
-\subsection{SQLite Storage and Replay-Safe Schema}
+\subsection{SQLite Storage, Contact Store, and Telemetry Logging}
 \label{sec:impl_client_sqlite}
-Local application state is stored in \texttt{mesh.db} with \texttt{0600} permissions using the pure-Go \texttt{modernc.org/sqlite} driver, avoiding CGO cross-compilation issues. Three relational tables detailed in \Cref{tab:sqlite_contact_names,tab:sqlite_messages,tab:sqlite_contact_nodes} manage all persistent state: \texttt{contact\_names} stores verified 32-byte X25519 public keys and labels; \texttt{messages} stores chat history and enforces persistent replay protection using composite primary keys \texttt{peer\_hash:message\_id} for incoming frames; and \texttt{contact\_nodes} records each peer's most recently learned 16-bit LoRa \texttt{node\_id}.
+Each user profile keeps its persistent state in four \texttt{0600}-protected files: \texttt{identity.key} for the X25519 private key, \texttt{contacts.json} (written atomically via temp-file rename) for verified 32-byte public contact cards, \texttt{mesh.db} for local aliases, chat history, and learned node locators, and \texttt{metrics.csv} for 17-column metadata-only telemetry logs containing zero message plaintext or keys. The database uses the pure-Go \texttt{modernc.org/sqlite} driver with a 5-second busy timeout and a single serialized connection, avoiding CGO cross-compilation friction across desktop and mobile targets. \Cref{tab:sqlite_contact_names,tab:sqlite_messages,tab:sqlite_contact_nodes} describe the three relational tables in \texttt{mesh.db}. Incoming frames are inserted with \texttt{INSERT OR IGNORE} under the composite key \texttt{peer\_hash:message\_id}, giving persistent replay suppression across app restarts; chat history is indexed on \texttt{(peer\_hash, created\_at\_ms, id)} for fast conversation loads.
 
 \begin{table}[H]
     \centering
-    \caption{Contacts Table Schema in Local Client Database}
+    \caption{Contact Display Names Table Schema in Local Client Database}
     \label{tab:sqlite_contact_names}
     \small
     \renewcommand{\arraystretch}{1.2}
@@ -319,13 +319,9 @@ Local application state is stored in \texttt{mesh.db} with \texttt{0600} permiss
         \hline
         \textbf{Column} & \textbf{Type / Key} & \textbf{Purpose} \\
         \hline
-        \texttt{peer\_hash} & TEXT, PK & 16-character hex \texttt{UserHash} identifying a peer. \\
+        \texttt{user\_hash} & TEXT, PK & 16-character hex user hash matching a contact card in \texttt{contacts.json}. \\
         \hline
-        \texttt{public\_key} & BLOB & Verified 32-byte X25519 public key. \\
-        \hline
-        \texttt{display\_name} & TEXT & User-assigned contact label. \\
-        \hline
-        \texttt{updated\_at\_ms} & INTEGER & Last update time in Unix milliseconds. \\
+        \texttt{display\_name} & TEXT, NOT NULL & Private local alias assigned by the user (never transmitted over LoRa). \\
         \hline
     \end{tabularx}
 \end{table}
@@ -340,19 +336,17 @@ Local application state is stored in \texttt{mesh.db} with \texttt{0600} permiss
         \hline
         \textbf{Column} & \textbf{Type / Key} & \textbf{Purpose} \\
         \hline
-        \texttt{id} & TEXT, PK & \texttt{msg\_id} or \texttt{peer\_hash:msg\_id} replay guard key. \\
+        \texttt{id} & TEXT, PK & \texttt{msg\_id} for outgoing messages or \texttt{peer\_hash:msg\_id} replay guard for incoming ones. \\
         \hline
-        \texttt{peer\_hash} & TEXT, FK & Foreign key to \texttt{contact\_names}. \\
+        \texttt{peer\_hash} & TEXT, NOT NULL & 16-character hex hash identifying the conversation partner. \\
         \hline
-        \texttt{direction} & TEXT & Message direction: \texttt{outgoing} or \texttt{incoming}. \\
+        \texttt{direction} & TEXT, NOT NULL & Message direction (\texttt{outgoing} or \texttt{incoming}). \\
         \hline
-        \texttt{body} & TEXT & Decrypted UTF-8 plaintext message body. \\
+        \texttt{body} & TEXT, NOT NULL & Decrypted UTF-8 plaintext message text. \\
         \hline
-        \texttt{status} & TEXT & Lifecycle state from \texttt{submitting} to \texttt{delivered} or \texttt{expired}. \\
+        \texttt{state} & TEXT, NOT NULL & Lifecycle state (\texttt{submitting}, \texttt{queued\_on\_node}, \texttt{transmitting}, \texttt{waiting\_ack}, \texttt{delivered}, \texttt{received}, \texttt{failed}, or \texttt{expired}). \\
         \hline
-        \texttt{created\_at\_ms} & INTEGER & Inner envelope creation timestamp. \\
-        \hline
-        \texttt{delivered\_at\_ms} & INTEGER & Confirmed \texttt{DELIVERY\_ACK} timestamp. \\
+        \texttt{created\_at\_ms} & INTEGER, NOT NULL & Message creation timestamp in Unix milliseconds. \\
         \hline
     \end{tabularx}
 \end{table}
@@ -367,18 +361,18 @@ Local application state is stored in \texttt{mesh.db} with \texttt{0600} permiss
         \hline
         \textbf{Column} & \textbf{Type / Key} & \textbf{Purpose} \\
         \hline
-        \texttt{peer\_hash} & TEXT, PK/FK & Foreign key to \texttt{contact\_names}. \\
+        \texttt{user\_hash} & TEXT, PK & 16-character hex hash of the paired contact. \\
         \hline
-        \texttt{node\_id} & INTEGER & Learned 16-bit LoRa destination node ID. \\
+        \texttt{node\_id} & INTEGER, NOT NULL & Most recently verified 16-bit LoRa destination node ID. \\
         \hline
-        \texttt{updated\_at\_ms} & INTEGER & Timestamp of last verified node locator update. \\
+        \texttt{updated\_at\_ms} & INTEGER, NOT NULL & Timestamp of the last verified locator update in Unix milliseconds. \\
         \hline
     \end{tabularx}
 \end{table}
 
 \subsection{Contact Pairing: QR Cards and Wi-Fi Nearby SAS}
 \label{sec:impl_client_pairing}
-Contacts can be paired in two offline ways. First, each device can display and scan an offline QR contact card, shown in \Cref{fig:qr_pairing}, encoding the user's label, 32-byte public key, and \texttt{UserHash}. Second, the Wi-Fi Nearby module in \texttt{internal/discovery} advertises \texttt{\_meshnearby.\_tcp} via \texttt{grandcat/zeroconf}~\cite{mdnsRfc6762} with a 4-byte identity hint only, executes a direct TCP JSON handshake exchanging contact cards and 16-byte nonces, and presents the symmetric 6-digit \gls{sas} for manual verification before saving both \texttt{contact\_names} and Tier~1 \texttt{contact\_nodes}.
+Users can add contacts offline in two ways. The first option exports or displays a 512\(\times\)512 PNG QR contact card (\Cref{fig:qr_pairing}) containing only the user's X25519 public key and derived hash, which the other device imports from an image file. The second option uses Wi-Fi Nearby pairing over any shared local network: the discovery module advertises \texttt{\_meshnearby.\_tcp} through \texttt{grandcat/zeroconf}~\cite{mdnsRfc6762} with a truncated 4-byte identity hint and optional label (never the full public key), exchanges contact cards, 16-byte random nonces, and node IDs over a direct TCP handshake, and shows the same 6-digit \gls{sas} code on both screens. Once both users compare the digits and confirm within the 2-minute window, the client writes the public card to \texttt{contacts.json} and records the peer's node ID in \texttt{contact\_nodes}.
 
 \begin{figure}[H]
     \centering
@@ -387,13 +381,13 @@ Contacts can be paired in two offline ways. First, each device can display and s
     \label{fig:qr_pairing}
 \end{figure}
 
-\subsection{Two-Second Sync Engine and Automatic Locator Learning}
+\subsection{Background Sync, Adaptive Polling, and Locator Learning}
 \label{sec:impl_client_sync}
-The HTTP transport in \texttt{internal/client} sets \texttt{DisableKeepAlives = true} so switching between different \texttt{MeshNode-<id>} access points never stalls on dead TCP sockets. A background sync loop polls \texttt{/v1/outbox} and \texttt{/v1/pull} every \SI{2}{\second}, backing off to \SI{9}{\second} when no node is reachable. Every incoming verified packet automatically refreshes \texttt{contact\_nodes} through Tier~2 locator learning, and if a peer's node ID is still unknown, the client triggers Tier~3 ephemeral LoRa discovery via \texttt{/v1/discovery/*}.
+The node HTTP client configures \texttt{DisableKeepAlives = true} with a 3-second request timeout so switching phones or laptops between different \texttt{MeshNode-<id>} access points (all sharing \texttt{192.168.4.1}) never hangs on a stale TCP socket. Each sync cycle polls node status, outbox states, and up to eight inbound pull batches. During idle periods, the background scheduler polls every \SI{2}{\second} (the fixed interval active during the outdoor field trials in \Cref{chap:results}) and backs off to \SI{9}{\second} when no node is reachable. A subsequent client update added an adaptive burst mode that temporarily steps polling down to \SI{350}{\milli\second} for \SI{12}{\second} immediately after sending, receiving, or confirming a message to shorten interactive turnaround. Whenever an authenticated incoming packet arrives, the client updates \texttt{contact\_nodes} from its verified \texttt{SourceNode} header (Tier~2 learning). On connect, it also runs ephemeral LoRa discovery via \texttt{/v1/discovery/*} (Tier~3), verifying every announced 32-byte public key against saved cards in \texttt{contacts.json} before updating a peer's node locator.
 
 \subsection{Cross-Platform Desktop, Android, and iOS Support}
 \label{sec:impl_client_mobile}
-The GUI adapts cleanly between the two-pane desktop view shown in \Cref{fig:client_desktop_gui} and a two-screen mobile navigation view. On Android, a custom \texttt{touchSendButton} triggers message submission on \texttt{TouchDown} so the soft keyboard does not swallow taps, \texttt{AndroidManifest.xml} declares multicast and Wi-Fi permissions, and a UDP route probe paired with \texttt{RegisterProxy} fixes Android \gls{mdns} discovery. On iOS, \texttt{client/scripts/patch\_ios\_plist.sh} injects local-network and Bonjour \texttt{\_meshnearby.\_tcp} usage keys into \texttt{Info.plist}.
+The interface adapts automatically between the two-pane desktop layout shown in \Cref{fig:client_desktop_gui} and a two-screen mobile navigation flow, featuring a live 100-byte composer counter, tappable LoRa signal pill, scroll-position preservation during background sync, and long-press/right-click menus for local single-message or conversation deletion. On Android, a custom \texttt{touchSendButton} triggers submission on \texttt{TouchDown} so the soft keyboard does not intercept taps, display scaling compensates for Fyne's high-DPI scaling cliff on modern phones, back navigation closes dialogs and returns to the chat list naturally, and \texttt{AndroidManifest.xml} enables cleartext local HTTP along with Wi-Fi multicast permissions while a UDP route probe paired with \texttt{RegisterProxy} stabilizes \gls{mdns} discovery. On iOS, \texttt{client/scripts/patch\_ios\_plist.sh} injects the required local-network and Bonjour \texttt{\_meshnearby.\_tcp} permission keys into \texttt{Info.plist}.
 
 \begin{figure}[H]
     \centering
@@ -401,26 +395,3 @@ The GUI adapts cleanly between the two-pane desktop view shown in \Cref{fig:clie
     \caption{Desktop client messaging interface.}
     \label{fig:client_desktop_gui}
 \end{figure}
-
-\section{Build, Flash, and Automated Verification}
-\label{sec:impl_verification}
-Every implemented protocol layer is backed by automated host tests and reproducible build targets through the repository \texttt{Makefile} in \texttt{mesh\_code}. Running \texttt{make verify} executes all Go unit and integration tests, \texttt{go vet}, three C++17 native test suites---\texttt{protocol\_codec\_test}, \texttt{routing\_test}, and \texttt{local\_api\_state\_test}---and a full ESP32-S3 PlatformIO build. \Cref{lst:build_cmds} lists the complete build, flashing, diagnostic, and cross-platform packaging commands.
-
-\begin{lstlisting}[language=bash, caption={Build, firmware flashing, and verification commands.}, label={lst:build_cmds}]
-# 1. Run full automated verification (Go tests, vet, C++17 suites, PIO)
-make verify
-
-# 2. Flash Heltec WiFi LoRa 32 V3 hardware boards with unique node IDs
-make firmware-upload NODE=node_a PORT=/dev/ttyUSB0
-make firmware-upload NODE=node_b PORT=/dev/ttyUSB1
-
-# 3. Monitor metadata-only serial diagnostics at 115200 bps
-make firmware-monitor PORT=/dev/ttyUSB0
-
-# 4. Run cross-platform desktop GUI client (Linux / macOS / Windows)
-make gui
-
-# 5. Package mobile clients for Android (arm64) and iOS (with Info.plist patch)
-make android
-make ios
-\end{lstlisting}

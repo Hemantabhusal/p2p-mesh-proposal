@@ -3,36 +3,36 @@
 
 \section{Functional Requirements}
 \label{sec:req_functional}
-To meet the project objectives reliably in offline field environments, the system must fulfill the following core functional requirements:
+To provide reliable offline messaging across portable LoRa nodes and personal user devices, the system defines nine core functional requirements:
 
 \begin{enumerate}
-    \item Zero-infrastructure contact pairing: Users must be able to exchange verified public identities without internet or \gls{lora} airtime using either QR contact cards or local Wi-Fi Nearby discovery confirmed by a symmetric 6-digit \gls{sas}.
-    \item End-to-end encrypted text messaging: Users must be able to compose and exchange UTF-8 text messages from 1 to 100~bytes that are encrypted and authenticated on the sender's device before transmission and decrypted only on the intended recipient's device.
-    \item Local access point and multi-client access: Each hardware node must run a standalone Wi-Fi access point named \texttt{MeshNode-<id>} exposing a token-authenticated HTTP API that supports up to three local clients concurrently.
-    \item Durable store-and-forward persistence: Hardware nodes must save up to 8 queued outbound packets and up to 12 incoming undelivered packets, capped at 8 per user, in non-volatile flash memory so sudden power cuts do not erase messages.
-    \item Cumulative powered-time retry: Unacknowledged outbound packets must retry automatically using fast exponential backoff followed by 5-minute maintenance intervals for up to 5 cumulative powered hours, pausing the clock whenever the node is powered off.
-    \item Dual-layer delivery confirmation: The system must separate hop-level \texttt{CUSTODY\_ACK} receipts that stop retries only from end-to-end cryptographic \texttt{DELIVERY\_ACK} receipts that mark a chat message as \texttt{Delivered}.
-    \item Automatic node locator learning: Clients must learn and update each contact's current \gls{lora} node identifier automatically via pairing handshakes, authenticated incoming packets, or ephemeral \gls{lora} discovery packets.
-    \item Onboard status telemetry: Each node must display its access point details, radio parameters, client count, queue occupancy, and last received signal strength on its built-in OLED screen with physical button page switching.
-    \item Bounded one-hop relay and route repair: Nodes must support forwarding packets across one intermediate relay using \gls{etx} link metrics with 10\% switching hysteresis when a direct link or primary relay degrades.
+    \item Offline contact pairing: Exchange verified peer public keys without internet or \gls{lora} airtime using QR contact cards or local Wi-Fi Nearby discovery with a 6-digit verification code.
+    \item End-to-end encrypted messaging: Compose, encrypt, and authenticate short UTF-8 text messages (up to 100~bytes) on the sender's device so only the intended recipient device can decrypt them.
+    \item Local Wi-Fi node bridge: Host a standalone WPA2 access point on each node with a token-authenticated HTTP API serving up to three concurrent clients.
+    \item Persistent store-and-forward queues: Retain pending outbound packets and undelivered inbound mailbox packets in non-volatile flash memory across sudden power loss.
+    \item Powered-time retry scheduling: Retry unacknowledged outbound packets automatically with exponential backoff followed by slow periodic retries over a bounded cumulative powered window.
+    \item Dual-layer delivery confirmation: Separate hop-level node custody receipts (which stop radio retries) from encrypted client-side delivery receipts (which mark a message delivered).
+    \item Automatic peer locator learning: Discover and update each contact's active \gls{lora} node identifier automatically from pairing handshakes, authenticated traffic, or ephemeral discovery beacons.
+    \item Onboard node telemetry: Display access-point status, radio profile, client count, queue occupancy, and last received \gls{rssi} on the node's built-in OLED screen with button page switching.
+    \item Bounded one-hop relay and route repair: Forward packets through a single intermediate relay selected by link \gls{etx} with switching hysteresis when direct or primary relay links fail.
 \end{enumerate}
 
 \section{Non-Functional Requirements}
 \label{sec:req_nonfunctional}
-In addition to functional behavior, the system must satisfy the following engineering quality constraints:
+The system enforces six engineering quality constraints:
 
 \begin{itemize}
-    \item Cryptographic confidentiality and integrity: Hardware nodes must never hold user private keys, decrypt message payloads, or log sensitive message contents over UART serial output.
-    \item Replay resistance: Re-transmitted or maliciously replayed packets must be detected and rejected persistently across application restarts using SQLite primary-key constraints.
-    \item Regulatory compliance: Radio operation must stay within Nepal's unlicensed \SI{865}{\mega\hertz}--\SI{868}{\mega\hertz} allocation at \SI{866.0}{\mega\hertz}, \SI{125}{\kilo\hertz} bandwidth, and \SI{+15}{dBm}, using hardware \gls{lbt} via \gls{cad} to reduce collisions~\cite{ntaRadioFrequencyPolicy2080}.
-    \item Crash and power-loss safety: Flash writes must be atomic via temporary file flush followed by rename, and guarded by an NVS initialization flag so transient mount errors never auto-format stored messages.
-    \item Embedded resource efficiency: Firmware RAM and flash consumption must remain well under 50\% of ESP32-S3 capacity to preserve headroom for TCP/Wi-Fi buffers and future routing tables.
-    \item Cross-platform usability: The client interface must compile and operate cleanly on Linux, macOS, and Windows desktops as well as Android and iOS mobile devices.
+    \item Confidentiality and metadata-only logging: Hardware nodes hold zero user private keys, never decrypt payloads, and restrict serial and client logs strictly to operational metadata.
+    \item Persistent replay resistance: Duplicate or replayed frames are rejected across restarts via composite primary-key checks in local storage.
+    \item Regulatory compliance: Radio transmissions operate inside Nepal's unlicensed \SI{865}{\mega\hertz}--\SI{868}{\mega\hertz} band at \SI{866.0}{\mega\hertz} and \SI{+15}{dBm}, using hardware \gls{cad} Listen-Before-Talk to limit collisions~\cite{ntaRadioFrequencyPolicy2080}.
+    \item Power-loss safety: Flash updates commit atomically through temporary-file write and rename, guarded by an \gls{nvs} flag so mount failures never auto-format queued messages.
+    \item Embedded resource headroom: Firmware RAM and flash usage stay well under 50\% of ESP32-S3 capacity to leave room for Wi-Fi buffers and routing state.
+    \item Cross-platform portability: One shared Go and Fyne client builds for Linux, macOS, Windows, Android, and iOS.
 \end{itemize}
 
 \section{Hardware Requirements}
 \label{sec:req_hardware}
-Each mesh station is built around a self-contained Heltec WiFi LoRa 32 V3 development board~\cite{heltecWifiLora32V3}. Using an integrated ESP32-S3 + SX1262 + OLED module eliminates fragile breadboard RF wiring and keeps antenna matching reliable at \SI{866}{\mega\hertz}. \Cref{tab:req_hardware} lists the verified hardware components used for our four-node testbed.
+Each station uses an integrated Heltec WiFi LoRa 32 V3 board~\cite{heltecWifiLora32V3} combining the ESP32-S3 microcontroller, SX1262 transceiver, and SSD1306 OLED to avoid fragile RF breadboard wiring at \SI{866.0}{\mega\hertz}. \Cref{tab:req_hardware} summarizes the hardware components for the four-node testbed.
 
 \begin{table}[H]
     \centering
@@ -48,7 +48,7 @@ Each mesh station is built around a self-contained Heltec WiFi LoRa 32 V3 develo
         \hline
         Sub-GHz Antenna & 868~MHz IPEX-to-SMA & 4 & External +2~dBi antenna tuned for 866.0~MHz operation. \\
         \hline
-        Power Source & 3.7~V LiPo / USB Bank & 4 & Portable off-grid battery power for field testing. \\
+        Power Source & 3.7~V LiPo / USB Supply & 4 & Portable off-grid battery power for field testing. \\
         \hline
         User Devices & Laptops / Android / iOS & 2--4 & Runs Go/Fyne encrypted chat client over local node Wi-Fi. \\
         \hline
@@ -59,7 +59,7 @@ Each mesh station is built around a self-contained Heltec WiFi LoRa 32 V3 develo
 
 \section{Software Requirements}
 \label{sec:req_software}
-The project separates embedded firmware, client software, and automated host test tooling into clean modules so protocol logic can be verified rapidly without waiting for physical reflashes. \Cref{tab:req_software} summarizes the exact software stack verified in our repository.
+Embedded firmware, client software, and native host tests are separated into modular layers so protocol and routing behavior can be verified without reflashing boards on every edit. \Cref{tab:req_software} lists the verified software stack.
 
 \begin{table}[H]
     \centering
@@ -71,43 +71,33 @@ The project separates embedded firmware, client software, and automated host tes
         \hline
         \textbf{Layer} & \textbf{Tool / Library} & \textbf{Version} & \textbf{Purpose} \\
         \hline
-        Firmware Core & PlatformIO / ESP32 & C++17 & Cross-compilation, partition management, and ESP32-S3 flashing. \\
+        Firmware Core & PlatformIO / ESP32 & C++17 & Cross-compilation (\texttt{espressif32@7.0.1}), partitions, and ESP32-S3 flashing. \\
         \hline
-        LoRa Driver & RadioLib~\cite{radiolibDocs} & v7.x & SX1262 register control, DIO1 RX interrupt, hardware CAD. \\
+        LoRa Driver & RadioLib~\cite{radiolibDocs} & v7.7.1 & SX1262 register control, DIO1 RX interrupt, and hardware CAD. \\
         \hline
-        OLED Driver & U8g2 Monochrome & v2.x & Software I2C rendering for 128\(\times\)64 SSD1306 status pages. \\
+        OLED Driver & U8g2 Monochrome & v2.36 & Software I2C rendering for 128\(\times\)64 SSD1306 status pages. \\
         \hline
         Flash Storage & LittleFS + Preferences & Built-in & Atomic v2 binary snapshots and NVS format-protection flag. \\
         \hline
-        Client Runtime & Go Toolchain & Go 1.26 & Core client engine, HTTP API v2 client, protocol codec, tests. \\
+        Client Runtime & Go Toolchain & Go 1.26 & Core client engine, HTTP API v2 client, protocol codec, and tests. \\
         \hline
-        Client GUI & Fyne Toolkit~\cite{fyneToolkit} & v2.8 & Cross-platform desktop, Android, and iOS user interface. \\
+        Client GUI & Fyne Toolkit~\cite{fyneToolkit} & v2.8.0 & Cross-platform desktop, Android, and iOS user interface. \\
         \hline
         Cryptography & Cloudflare CIRCL~\cite{cloudflareCircl} & v1.6.4 & RFC~9180 Auth HPKE using X25519, HKDF-SHA256, and ChaCha20-Poly1305. \\
         \hline
-        Local Database & \texttt{modernc.org/}\allowbreak\texttt{sqlite} & Pure Go & Zero-CGO SQLite database \texttt{mesh.db} for contacts and replay guard. \\
+        Local Database & \texttt{modernc.org/}\allowbreak\texttt{sqlite} & v1.54.0 & Pure-Go SQLite (\texttt{mesh.db}) for aliases, history, locators, and replay guard. \\
         \hline
-        Local Discovery & \texttt{grandcat/}\allowbreak\texttt{zeroconf} & mDNS & Out-of-band Wi-Fi Nearby discovery over \texttt{\_meshnearby.\_tcp}. \\
+        Local Discovery & \texttt{grandcat/}\allowbreak\texttt{zeroconf} & v1.0.0 & Out-of-band Wi-Fi Nearby discovery over \texttt{\_meshnearby.\_tcp}. \\
         \hline
     \end{tabularx}
 \end{table}
 
 \section{Feasibility Study}
 \label{sec:feasibility}
-Before scaling implementation across four hardware boards, we evaluated the project across four standard engineering feasibility dimensions.
-
-\subsection{Technical Feasibility}
-\label{sec:feas_technical}
-All core building blocks are mature and verified on our exact target hardware. The ESP32-S3FN8 microcontroller~\cite{espressifEsp32S3Datasheet} provides 512~KB of internal SRAM and 8~MB of flash, while our current \texttt{0.6.0-dev} firmware consumes only 16.8\% RAM and 24.7\% flash. Go's pure-Go SQLite driver and Cloudflare CIRCL library compile cleanly across desktop and mobile targets, and identical Protocol Version~2 binary test vectors already pass across both C++ and Go automated test suites.
-
-\subsection{Operational Feasibility}
-\label{sec:feas_operational}
-The client-assisted hub design requires minimal technical skill from end users. An operator simply switches on a pocket-sized node, reads the Wi-Fi SSID and status from the built-in OLED screen, connects a regular phone or laptop, and pairs contacts using either a QR scan or a 6-digit number check over local Wi-Fi. Because nodes do not require manual IP configuration or internet sign-in, non-technical field users can deploy them within minutes.
-
-\subsection{Economic Feasibility}
-\label{sec:feas_economic}
-Each Heltec WiFi LoRa 32 V3 board with an external antenna and power bank costs roughly NPR~4,500--5,500 in the local electronics market, keeping a complete four-node hardware prototype under NPR~25,000 total as itemized in \Cref{chap:budget}. Because all firmware libraries, Go toolchains, and \SI{866.0}{\mega\hertz} spectrum usage are open-source and license-free, the recurring operational cost is zero.
-
-\subsection{Schedule Feasibility}
-\label{sec:feas_schedule}
-The project follows a nine-month roadmap detailed in \Cref{chap:timeline}. By the Month~6 mid-term evaluation, two-node encrypted messaging, atomic LittleFS persistence, dual-layer acknowledgements, OLED telemetry, mobile adaptation, Wi-Fi Nearby pairing, and the host-verified \gls{etx} routing selector are complete. The remaining three months provide realistic time to integrate one-hop relay forwarding on hardware, run four-node route-repair experiments, and compile final outdoor evaluation results.
+The system was assessed across four standard feasibility dimensions before scaling to a four-node testbed:
+\begin{itemize}
+    \item Technical feasibility: Firmware \texttt{0.6.0-dev} uses 16.8\% RAM and 24.7\% flash on the ESP32-S3FN8 (512~KB SRAM, 8~MB flash)~\cite{espressifEsp32S3Datasheet}. Pure-Go SQLite and Cloudflare CIRCL compile across desktop and mobile targets, and identical Protocol Version~2 vectors pass both C++17 and Go unit suites.
+    \item Operational feasibility: Users power on a node, read its hotspot details on the OLED display, connect a standard phone or laptop, and pair via QR or a 6-digit code with no manual IP setup or internet account.
+    \item Economic feasibility: The complete four-node hardware testbed stays within NPR~24,000 (\Cref{chap:budget}), with zero software licensing or \SI{866.0}{\mega\hertz} spectrum fees.
+    \item Schedule feasibility: Direct encrypted messaging across three nodes, durable flash queues, offline pairing, desktop and mobile clients, outdoor direct-link trials, and the host-tested \gls{etx} selector are completed by Month~6 (\Cref{chap:timeline}), leaving Months~7--9 for hardware relay forwarding and four-node failover testing.
+\end{itemize}

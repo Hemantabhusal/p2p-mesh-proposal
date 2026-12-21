@@ -22,25 +22,23 @@
 \chapter*{LIST OF SYMBOLS}
 \begin{tabularx}{\textwidth}{@{}p{0.24\textwidth}X@{}}
     \(BW\) & LoRa channel bandwidth (\si{\kilo\hertz}) \\
-    \(CR\) & Forward error correction coding rate (\eg \(4/5\)) \\
-    \(d\) & Propagation distance between two LoRa nodes (\si{\meter}) \\
+    \(C_{\mathrm{best}}, C_{\mathrm{current}}\) & Lowest-cost candidate and active route ETX costs \\
+    \(C_{\mathrm{direct}}, C_{\mathrm{relay}}\) & Direct-link and one-hop relay path ETX costs \\
+    \(CR\) & Semtech coding-rate index (\(CR = 1\) for coding rate \(4/5\)) \\
+    \(DE\) & Low data-rate optimization flag (\(DE = 1\) for SF11--SF12 at \SI{125}{\kilo\hertz}) \\
     \(ETX_{x,y}\) & Expected transmission count on direct link from node \(x\) to node \(y\) \\
-    \(f_c\) & Radio carrier frequency (\SI{866.0}{\mega\hertz}) \\
-    \(FSPL\) & Free-space path loss (\si{\decibel}) \\
-    \(G_{\mathrm{delivered}}\) & Delivered application-level goodput (\si{bytes/\second}) \\
-    \(G_{\mathrm{tx}}, G_{\mathrm{rx}}\) & Transmit and receive antenna gains (\si{dBi}) \\
-    \(L_{\mathrm{e2e}}\) & End-to-end message delivery latency (\si{\second}) \\
-    \(m_{\mathrm{sw}}\) & ETX route-switching hysteresis margin (\eg \(0.10\)) \\
-    \(n\) & Path-loss exponent for propagation environment \\
-    \(N_{\mathrm{delivered}}\) & Number of authenticated messages delivered successfully \\
-    \(N_{\mathrm{sent}}\) & Total number of sent packets or messages \\
-    \(O_{\mathrm{protocol}}\) & Protocol overhead ratio \\
-    \(P_{\mathrm{tx}}, P_{\mathrm{rx}}\) & Transmit power and estimated received signal power (\si{dBm}) \\
+    \(m_{\mathrm{sw}}\) & ETX route-switching hysteresis margin (default \(0.10\)) \\
+    \(N_{\mathrm{ack}}, N_{\mathrm{tx}}\) & Acknowledged and transmitted packet counts on a link \\
+    \(N_{\mathrm{payload}}\) & Number of modulated LoRa payload symbols \\
+    \(N_{\mathrm{pre}}\) & LoRa preamble length in symbols (\(8\) symbols) \\
+    \(O_{\mathrm{protocol}}\) & Protocol framing and encryption overhead ratio \\
     \(PDR\) & Packet delivery ratio \\
+    \(S_{\mathrm{DATA,max}}\) & Maximum valid encrypted data packet size (\SI{204}{bytes}) \\
     \(S_{\mathrm{packet}}\) & Total transmitted wire packet size (\si{bytes}) \\
     \(S_{\mathrm{plain}}\) & Usable UTF-8 plaintext body size (\si{bytes}) \\
     \(SF\) & LoRa spreading factor (\(7 \le SF \le 12\)) \\
     \(T_{\mathrm{air}}\) & LoRa packet Time-on-Air (\si{\milli\second}) \\
+    \(T_{\mathrm{preamble}}\) & LoRa preamble duration (\si{\milli\second}) \\
     \(T_{\mathrm{recovery}}\) & Route recovery time after relay failure (\si{\second}) \\
     \(T_{\mathrm{sym}}\) & Duration of a single LoRa chirp symbol (\si{\milli\second}) \\
 \end{tabularx}
@@ -50,6 +48,7 @@
 \addcontentsline{toc}{chapter}{LIST OF ABBREVIATIONS}
 \chapter*{LIST OF ABBREVIATIONS}
 \begin{longtable}{@{}p{0.18\textwidth}p{0.78\textwidth}@{}}
+    AAD & Additional Authenticated Data \\
     ACK & Acknowledgement \\
     AEAD & Authenticated Encryption with Associated Data \\
     AODV & Ad hoc On-Demand Distance Vector \\
@@ -60,22 +59,23 @@
     CR & Coding Rate \\
     CRC & Cyclic Redundancy Check \\
     CSS & Chirp Spread Spectrum \\
+    CSV & Comma-Separated Values \\
     DTN & Delay-Tolerant Networking \\
-    E2EE & End-to-End Encryption \\
+    ESP32-S3 & Espressif 32-bit Dual-Core Microcontroller \\
     ETX & Expected Transmission Count \\
-    FSPL & Free-Space Path Loss \\
     GPIO & General-Purpose Input/Output \\
     GUI & Graphical User Interface \\
     HKDF & HMAC-based Key Derivation Function \\
     HPKE & Hybrid Public Key Encryption \\
     HTTP & Hypertext Transfer Protocol \\
     I2C & Inter-Integrated Circuit \\
-    ISR & Interrupt Service Routine \\
+    ISM & Industrial, Scientific, and Medical \\
+    JSON & JavaScript Object Notation \\
     KEM & Key Encapsulation Mechanism \\
     LBT & Listen Before Talk \\
     LoRa & Long Range \\
     LoRaWAN & Long Range Wide Area Network \\
-    MAC & Medium Access Control \\
+    LOS & Line-of-Sight \\
     mDNS & Multicast Domain Name System \\
     MITM & Man-in-the-Middle \\
     NACK & Negative Acknowledgement \\
@@ -91,10 +91,13 @@
     SF & Spreading Factor \\
     SNR & Signal-to-Noise Ratio \\
     SPI & Serial Peripheral Interface \\
+    SRAM & Static Random-Access Memory \\
+    TCP & Transmission Control Protocol \\
     TCXO & Temperature Compensated Crystal Oscillator \\
     ToA & Time-on-Air \\
     TTL & Time-to-Live \\
     UART & Universal Asynchronous Receiver-Transmitter \\
+    USB & Universal Serial Bus \\
     UTF-8 & 8-bit Unicode Transformation Format \\
-    UUID & Universally Unique Identifier \\
+    WPA2 & Wi-Fi Protected Access 2 \\
 \end{longtable}

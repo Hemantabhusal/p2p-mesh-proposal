@@ -1,9 +1,9 @@
 \chapter{FIELD TEST TELEMETRY LOGS}
 \label{app:field_logs}
 
-This appendix presents the complete metadata-only telemetry records captured during the 20~December~2026 field evaluation across Node~1, Node~2, and Node~3 running firmware \texttt{0.6.0-dev}. A total of 195 timestamped events were logged across all three client devices with zero message plaintext and zero cryptographic key material recorded.
+This appendix presents the metadata-only telemetry records captured during the 20~December~2026 field evaluation across Node~1 (\Cref{tab:app_log_node1}), Node~2 (\Cref{tab:app_log_node2}), and Node~3 (\Cref{tab:app_log_node3}) running firmware \texttt{0.6.0-dev}. A total of 195 timestamped events were logged across all three client devices with zero message plaintext and zero cryptographic key material recorded.
 
-To fit cleanly within page width, each table trims repeated constant fields and summarizes telemetry across nine columns: UTC time on 20~December~2026, event name, local and peer node identifiers listed under N/P, the first eight hexadecimal characters of the message identifier, plaintext and wire packet sizes in bytes, end-to-end latency in milliseconds, received signal strength in dBm, signal-to-noise ratio in dB, and compact notes reporting cumulative hardware CRC errors, channel activity detection busy counts, queue depth, inbox count, or locator discovery source.
+To fit within the page margins, each table omits repeated constant fields and summarizes telemetry across nine columns: UTC time on 20~December~2026, event name, local and peer node identifiers listed under N/P, the first eight hexadecimal characters of the message identifier, plaintext and wire packet sizes in bytes, end-to-end latency in milliseconds, received signal strength in dBm, signal-to-noise ratio in dB, and compact notes reporting cumulative hardware CRC errors, channel activity detection busy counts, queue depth, inbox count, or locator discovery source.
 
 \section{Node 1 on macOS Laptop}
 \label{sec:app_log_node1}
